@@ -5,23 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What Made Me Sick</title>
 <link rel="stylesheet" href="style.css">
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%231f6f5c'/><text x='16' y='22' font-size='18' text-anchor='middle' fill='white'>↺</text></svg>">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#/timeline"><span class="mark">↺</span> What Made Me Sick</a>
+  <a class="brand" href="#/timeline"><span class="mark">↺</span><span><b>What Made Me Sick</b><small>trace symptoms back to what you ate</small></span></a>
   <nav id="nav">
-    <a href="#/timeline">Timeline</a>
+    <a href="#/timeline">Today</a>
     <a href="#/log">Log</a>
     <a href="#/ranking">Suspects</a>
     <a href="#/trends">Trends</a>
-    <a href="#/household">Household</a>
-    <a href="#/check">Before eating</a>
     <a href="#/planner">Planner</a>
-    <a href="#/digest">Digest</a>
-    <a href="#/share">Share</a>
-    <a href="#/cypher">Cypher</a>
+    <details class="more" id="more"><summary>More</summary>
+      <div class="menu">
+        <a href="#/household">Household <small>same meal, different people</small></a>
+        <a href="#/check">Before eating <small>has this hurt me before?</small></a>
+        <a href="#/digest">Weekly digest <small>what changed this week</small></a>
+        <a href="#/share">Share &amp; export <small>doctor PDF, .rl file, merge</small></a>
+        <a href="#/cypher">Cypher console <small>ask the graph directly</small></a>
+        <a href="wasm/" target="_blank">Browser demo ↗ <small>Relate in WebAssembly, no install</small></a>
+      </div>
+    </details>
   </nav>
+  <span class="privacy-pill" title="One local Relate file. No account, no cloud, works offline.">🔒 On this device · offline</span>
   <div class="who">
     <select id="person" title="Whose diary"></select>
     <button id="sick" class="btn danger">I feel sick</button>

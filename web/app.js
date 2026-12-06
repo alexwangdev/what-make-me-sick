@@ -70,6 +70,7 @@ const routes = {
 async function route() {
   const [, name = "timeline", ...rest] = (location.hash || "#/timeline").split("/");
   document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === `#/${name}`));
+  const more = $("#more"); if (more) { more.open = false; more.classList.toggle("on", !!more.querySelector("a.on")); }
   view.innerHTML = `<p class="muted">Loading…</p>`;
   try { await (routes[name] || pTimeline)(...rest.map(decodeURIComponent)); window.scrollTo(0, 0); }
   catch (e) { view.innerHTML = ""; showError(e); }
@@ -82,29 +83,103 @@ async function pTimeline() {
   const t = await api(`/api/timeline?${qs({ person: showAll ? "" : curPerson() })}`);
   const kinds = JSON.parse(localStorage.getItem("tl-kinds") || '{"meal":1,"episode":1,"medication":1,"confounder":0}');
   const icon = { meal: "🍽", episode: "⚠", medication: "💊", confounder: "◦" };
-  const fc = await api(`/api/tomorrow?${qs({ person: curPerson() })}`).catch(() => null);
+  const pid = curPerson();
+  const [fc, tr, rk, mine] = await Promise.all([
+    api(`/api/tomorrow?${qs({ person: pid })}`).catch(() => null),
+    api(`/api/trends?${qs({ person: pid })}`).catch(() => null),
+    api(`/api/ranking?${qs({ person: pid })}`).catch(() => null),
+    showAll ? api(`/api/timeline?${qs({ person: pid })}`) : Promise.resolve(t)]);
   view.innerHTML = `
-    <h1>Diary timeline</h1>
-    <p class="muted">Tap a meal to ask "was this the culprit?", tap an episode to trace it backward.</p>
-    ${fc ? tomorrowCard(fc) : ""}
+    ${dashboard(mine, fc, tr, rk)}
+    <div class="section-head" id="diary"><h2>Diary</h2><span class="small muted">Tap a meal to ask "was this the culprit?", tap an episode to trace it backward.</span></div>
     <div class="filters">
       <label><input type="checkbox" id="tl-all" ${showAll ? "checked" : ""}> whole household</label>
       ${["meal", "episode", "medication", "confounder"].map((k) => `<label><input type="checkbox" data-k="${k}" ${kinds[k] ? "checked" : ""}> ${k}s</label>`).join("")}
     </div>
     ${t.days.map((d) => `
-      <section class="day"><h3>${fmtD(d.day + "T12:00")}</h3>
+      <section class="day" id="day-${d.day}"><h3>${fmtD(d.day + "T12:00")}</h3>
       ${d.entries.filter((e) => kinds[e.type]).map((e) => entryHtml(e, icon, showAll)).join("") || `<p class="muted small">Nothing shown for this day.</p>`}
       </section>`).join("")}`;
+  view.querySelectorAll(".px[data-day]").forEach((c) => (c.onclick = () => document.getElementById(`day-${c.dataset.day}`)?.scrollIntoView({ behavior: "smooth", block: "start" })));
   $("#tl-all").onchange = (e) => { localStorage.setItem("tl-all", e.target.checked ? "1" : "0"); route(); };
   view.querySelectorAll("[data-k]").forEach((c) => (c.onchange = () => { kinds[c.dataset.k] = c.checked ? 1 : 0; localStorage.setItem("tl-kinds", JSON.stringify(kinds)); route(); }));
 }
+// ------------------------------------------------------------------ Today dashboard (home)
+// Evidence at a glance: filled dots = times it came before the symptom, hollow = eaten with no problem.
+const evid = (co, quiet) => `<span class="evid" title="${co} time(s) before the symptom, ${quiet ?? 0} time(s) with no problem">${
+  "<i class='co'></i>".repeat(Math.min(co || 0, 8))}${"<i></i>".repeat(Math.min(quiet || 0, 8))}${(quiet || 0) > 8 ? "<small>+</small>" : ""}</span>`;
+const SYM_ICON = { rash: "🔴", bloating: "🎈", headache: "🤕", reflux: "🔥", "stomach pain": "🌀", diarrhea: "💧", nausea: "🤢", fatigue: "🔋" };
+
+function dashboard(t, fc, tr, rk) {
+  const all = t.days.flatMap((d) => d.entries);
+  const meals = all.filter((e) => e.type === "meal").length, eps = all.filter((e) => e.type === "episode");
+  const name = rk?.person_name || personName(curPerson());
+  const span = t.days.length ? `${fmtD(t.days[t.days.length - 1].day + "T12:00")} – ${fmtD(t.days[0].day + "T12:00")}` : "";
+  const groups = (rk?.groups || []);
+  const lead = groups.filter((g) => !g.insufficient && g.suspects.length).map((g) => ({ g, s: g.suspects[0] }))
+    .sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.s.confidence] ?? 3) - ({ high: 0, medium: 1, low: 2 }[b.s.confidence] ?? 3))[0];
+  const last = eps[0];
+  return `
+  <section class="hero">
+    <div>
+      <div class="eyebrow">${esc(name)}'s diary${span ? ` · ${span}` : ""}</div>
+      <h1>When you feel sick, trace it back.</h1>
+      <p>Walks the last 72 hours of ${esc(name)}'s own meals back to the ingredient behind a symptom, and always shows the evidence for and against.</p>
+      <div class="quick">
+        <a class="btn danger lg" href="#/log/sick">I feel sick — trace it</a>
+        <a class="btn" href="#/log/meal">🍽 Log a meal</a><a class="btn" href="#/log/scan">▥ Scan</a><a class="btn" href="#/log/photo">📸 Photo</a><a class="btn" href="#/log/quick">💬 Say it</a>
+      </div>
+    </div>
+    ${lead ? `<a class="hero-answer" href="#/history/${encodeURIComponent(lead.s.item)}">
+      <div class="eyebrow">Strongest pattern</div>
+      <div class="big">${esc(cap(lead.s.item))}</div>
+      <div>→ ${esc(lead.g.symptom)} ${badge(lead.s.confidence)}</div>
+      <div class="small">${evid(lead.s.co_occurrences, lead.s.quiet)}</div>
+      <div class="small muted">${lead.s.co_occurrences} of ${lead.g.episodes} ${esc(lead.g.symptom)} episodes followed it · eaten ${lead.s.quiet}× with no problem</div>
+    </a>` : ""}
+  </section>
+  <div class="stats">
+    <div class="stat"><b>${t.days.length}</b><span>days logged</span></div>
+    <div class="stat"><b>${meals}</b><span>meals</span></div>
+    <div class="stat"><b>${eps.length}</b><span>symptom episodes</span></div>
+    ${last ? `<a class="stat" href="#/trace/${last.id}"><b>${esc(cap(last.symptom))}</b><span>latest episode · ${fmtDT(last.at)} — trace it →</span></a>` : `<div class="stat"><b>—</b><span>no episodes yet</span></div>`}
+  </div>
+  <div class="dash2">
+    ${tr ? pixels(tr) : ""}
+    ${fc ? tomorrowCard(fc) : ""}
+  </div>
+  ${groups.length ? `<div class="section-head"><h2>What's behind each symptom</h2><a class="small" href="#/ranking">full rankings →</a></div>
+  <div class="symcards">${groups.map((g) => {
+    const s = g.suspects[0];
+    return `<a class="symcard ${g.insufficient ? "dim" : ""}" href="${g.insufficient ? `#/trace/${g.episode_ids.slice(-1)[0]}` : "#/ranking"}">
+      <div class="row" style="justify-content:space-between;align-items:center"><b>${SYM_ICON[g.symptom] || "•"} ${esc(cap(g.symptom))}</b><span class="small muted">${g.episodes} ep.</span></div>
+      ${g.insufficient || !s ? `<div class="sus muted">not enough history yet</div><div class="small muted">needs 3 episodes for a ranking — trace single episodes instead</div>`
+      : `<div class="sus">${esc(s.item)} ${badge(s.confidence)}</div>${evid(s.co_occurrences, s.quiet)}
+        <div class="small muted">${s.co_occurrences} before · ${s.quiet} quiet${g.suspects[1] ? ` · next: ${esc(g.suspects[1].item)}` : ""}</div>`}
+    </a>`; }).join("")}</div>` : ""}`;
+}
+
+// "Days in pixels": one square per day, coloured by the worst episode that day.
+function pixels(tr) {
+  const days = tr.heatmap || [];
+  if (!days.length) return "";
+  const pad = (days[0].weekday + 7) % 7;
+  return `<div class="card pixels"><div class="row" style="justify-content:space-between"><h3>Your days</h3><span class="small muted">worst symptom per day</span></div>
+    <div class="pxgrid">${["M", "T", "W", "T", "F", "S", "S"].map((d) => `<span class="pxh">${d}</span>`).join("")}
+    ${"<span></span>".repeat(pad)}${days.map((c) => `<button class="px${c.worst ? "" : " calm"}" data-day="${c.day}" style="--a:${c.worst ? 0.25 + c.worst * 0.15 : 0}"
+      title="${fmtD(c.day + "T12:00")}: ${c.count ? `${c.count} episode(s) — ${esc(c.symptoms.join(", "))}, worst ${c.worst}/5` : "no episodes"}">${+c.day.slice(8)}</button>`).join("")}</div>
+    <div class="pxlegend small muted"><span class="px calm"></span> calm <span class="px" style="--a:.4"></span> mild <span class="px" style="--a:1"></span> severe · <a href="#/trends">trends →</a></div></div>`;
+}
+
 // ------------------------------------------------------------------ v2.1: Tomorrow card + What instead?
 function tomorrowCard(fc) {
-  const chip = (r) => r.level ? `<span class="badge b-${r.level}">${r.level}</span>` : `<span class="badge b-insufficient">not enough history</span>`;
+  const lv = (r) => r.level || "none";
   return `<div class="card tomorrow"><div class="row" style="justify-content:space-between">
-      <h3>Tomorrow, for ${esc(fc.person_name)}</h3><span class="small muted">based on what you ate ${fmtD(fc.day + "T12:00")}</span></div>
-    ${fc.symptoms.length ? `<table>${fc.symptoms.map((r) => `<tr><td style="width:9rem"><b>${esc(r.symptom)}</b></td><td style="width:9rem">${chip(r)}</td>
-      <td class="small">${r.item ? `<a href="#/history/${encodeURIComponent(r.item)}">${esc(r.detail)}</a>` : `<span class="muted">${esc(r.detail)}</span>`}</td></tr>`).join("")}</table>`
+      <h3>Tomorrow, for ${esc(fc.person_name)}</h3><span class="small muted">from what was eaten ${fmtD(fc.day + "T12:00")}</span></div>
+    ${fc.symptoms.length ? `<div class="fcgrid">${fc.symptoms.map((r) => `<${r.item ? `a href="#/history/${encodeURIComponent(r.item)}"` : "div"} class="fc fc-${lv(r)}">
+        <div class="row" style="justify-content:space-between;align-items:center"><b>${SYM_ICON[r.symptom] || "•"} ${esc(cap(r.symptom))}</b>
+        ${r.level ? `<span class="lvl">${esc(r.level)}</span>` : `<span class="lvl">no forecast</span>`}</div>
+        <div class="small ${r.item ? "" : "muted"}">${esc(r.detail)}</div></${r.item ? "a" : "div"}>`).join("")}</div>`
       : `<p class="muted small">No symptom history yet — nothing to forecast.</p>`}
     ${fc.interactions.length ? `<div class="warnbox small">Live interaction today: ${fc.interactions.map((i) => `<b>${esc(i.ingredient)} + ${esc(i.medication)}</b> ${badge(i.severity)}`).join(", ")} — ${esc("check the rule note, consider telling your doctor")}</div>` : ""}
     <div class="small muted" style="margin-top:.4rem">${esc(fc.note)}</div></div>`;
@@ -230,7 +305,7 @@ async function pRanking() {
         ${g.suspects.map((s, i) => `<tr class="${i === 0 ? "top1" : ""}"><td>${s.rank}</td>
           <td><a href="#/history/${encodeURIComponent(s.item)}" title="safe history">${esc(s.item)}</a>${["medium", "high"].includes(s.confidence) && s.kind !== "food" ? ` <button class="linkbtn small" title="What instead? Swaps checked against your history" onclick="whatInstead('${esc(s.item)}')">instead?</button>` : ""}${s.co_suspect_flag ? ` <span class="chip warn" title="also a suspect for another symptom">×2</span>` : ""}${s.not_decomposed ? ` <span class="chip warn">food-level</span>` : ""}</td>
           <td><div class="bar" title="${s.score}"><i style="width:${Math.min(100, s.score * 100)}%"></i></div></td>
-          <td class="num">${s.co_occurrences}${doseLine(s.dose_weighted, s)}</td><td class="num">${s.quiet}</td><td class="num">${s.lift}</td><td>${badge(s.confidence)}</td></tr>`).join("")}
+          <td class="num">${s.co_occurrences}${doseLine(s.dose_weighted, s)}</td><td class="num">${s.quiet}<div>${evid(s.co_occurrences, s.quiet)}</div></td><td class="num">${s.lift}</td><td>${badge(s.confidence)}</td></tr>`).join("")}
         </table>${g.discounted_episodes.length ? `<div class="small muted">${g.discounted_episodes.length} episode(s) counted at 0.7 (confounder discount)</div>` : ""}`}
       </div>`).join("")}</div>
     <h2>Cross-symptom patterns</h2>
