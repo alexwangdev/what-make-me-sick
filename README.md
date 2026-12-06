@@ -1,31 +1,140 @@
 # What Made Me Sick
 
-**I already feel sick. What did I eat, take, or do in the 4–72 hours before, and what is the evidence?**
-
-What Made Me Sick is a backward-tracing food and symptom diary. You log meals, symptoms, medication and context such as sleep and stress. The app keeps the diary as a temporal graph in one local `.rl` file ([relate-db](https://pypi.org/project/relate-db/)). When a symptom appears, it walks back through time windows and returns ranked suspects down to the ingredient. Every suspect comes with its evidence: how often it came before an episode and how often it was eaten with no problem.
+**A backward-tracing food and symptom diary: when you already feel sick, it walks a Relate graph back through the last 72 hours and names the suspect ingredient, with the evidence.**
 
 > **Not a diagnosis.** Results are correlation suspects with evidence, never causes. Correlation is not causation. Severe or recurring symptoms need a clinician.
 
-- Works fully offline. There are no accounts, no cloud and no external services.
-- **No API key is needed** for any core feature: logging, tracing, rankings, planning, the digest, the doctor export, sharing and merging. Natural-language logging uses a local rule-based parser. No LLM is required, and the parser doesn't call one.
-- The same `.rl` file opens in the web UI, the CLI and the MCP server.
+## Use case
 
-## Quick start
+People with recurring, unexplained bloating, rashes, reflux or migraines keep food diaries, but a diary alone can't answer the real question: *what did I eat, take or do in the 4–72 hours before this, and which ingredient did it?* The same audience includes people on an elimination diet, parents logging for a child, and households where everyone ate the same dinner but only one person reacted.
+
+You log meals, symptoms, medication and context (sleep, stress, cycle, weather). When a symptom appears, the app traces backward and answers:
+
+- "Was Tuesday's hotpot the culprit?" → **strong match**, and it names **shrimp** (via shrimp paste, 5 h before), not "hotpot".
+- "Every time I bloat, is it milk or wheat?" → milk is #1, but only **medium** confidence, because it was eaten twice with no problem.
+- "We all ate the same dinner, why only me?" → a side-by-side comparison, each person scored on their own diary only.
+- "I'm about to eat this. Has it hurt *me* before?" → checked against your own history, medication and elimination plan. It never says "safe".
+
+**The relationships that matter**
+
+- **Meal → food → ingredient.** The suspect is rarely a dish. Decomposing two hops lets evidence merge across meals: three different dinners whose only common point is shrimp.
+- **Time-lag paths from an episode back to meals.** Every candidate is reached by traversing from a symptom episode to the meals eaten 0–72 h before it, weighted by window.
+- **Person ↔ shared meal.** One `Meal` node eaten by several `Person` nodes, with different outcomes.
+- **Ingredient ↔ medication.** Drug–food interaction edges (grapefruit + statin), kept separate from the food ranking.
+- **Ingredient → several symptoms, symptom ↔ symptom.** Cross-symptom patterns are two-hop traversals.
+
+The answer is never a bare score: every suspect shows how often it came before an episode *and* how often it was eaten with no problem. That negative evidence is what separates a real suspect from a daily staple.
+
+## How it uses Relate
+
+- **Mode: single file.** The whole diary is one file, [`mysick.rl`](mysick.rl), opened with `relate.connect("mysick.rl")`.
+- **Why this mode:**
+  - **Privacy.** A health diary (symptoms, medication, menstrual cycle) should stay on the user's device. One local, offline file is the privacy story: no server, no account, no upload.
+  - **Portability is the sharing feature.** You hand the file to a doctor, merge it with a partner's diary, or point an agent at it. Export, import and merge all work on whole `.rl` files.
+  - **Embedded.** Tracing works in airplane mode or in a clinic with no network. The web UI, CLI and MCP server all embed Relate in-process.
+  - **Inspectable.** Judges, doctors and agents can open the same file and query it with Cypher.
+  - **Trade-off:** a single-file store is locked by the process that has it open. While the web UI runs, the CLI and MCP server detect the lock and route calls through the UI's local API on `127.0.0.1`.
+- **What the graph models:** 12 node types and 14 edge types (spec §3).
+
+```
+(:Person)-[:ATE]->(:Meal)-[:INCLUDES]->(:FoodItem)-[:HAS_INGREDIENT]->(:Ingredient)
+(:Person)-[:EXPERIENCED]->(:SymptomEpisode)-[:OF_TYPE]->(:Symptom)
+(:Person)-[:TOOK {at, dose}]->(:Medication)        (:Person)-[:LOGGED]->(:Confounder {kind})
+(:FoodItem)-[:SAME_AS_PRODUCT]->(:Product)         (:EliminationPlan)-[:TARGETS]->(:Ingredient)
+(:InteractionRule)  (:Digest)-[:SUMMARIZES]->(:Ingredient|:Symptom)
+
+computed, bulk-deletable, recomputed after every write:
+(:Ingredient|:FoodItem)-[:SUSPECT_FOR {lag_hours, window, score, rank}]->(:SymptomEpisode)
+(:Ingredient)-[:CO_SUSPECT]->(:Symptom)   (:Symptom)-[:CO_OCCURS {count}]->(:Symptom)
+(:Ingredient)-[:INTERACTS_WITH {rule_id, severity}]->(:Medication)
+```
+
+The core trace is a Cypher traversal (`src/engine/queries.py`, `TRACE_QUERY`):
+
+```cypher
+MATCH (p:Person)-[:EXPERIENCED]->(e:SymptomEpisode {id: $episodeId})-[:OF_TYPE]->(s:Symptom)
+MATCH (p)-[:ATE]->(m:Meal)-[:INCLUDES]->(f:FoodItem)-[:HAS_INGREDIENT*0..1]->(i)
+WHERE m.at <= e.started_at AND m.at >= e.started_at - duration({hours: 72})
+RETURN m.id AS meal, f.name AS food, i.name AS item, labels(i)[0] AS label,
+       duration.inSeconds(m.at, e.started_at).seconds AS lag_s
+```
+
+## Setup and run
+
+Prerequisites: Python 3.10+ (developed on 3.13). No API key, no server, no network needed after install.
+
+macOS / Linux:
+
+```bash
+git clone https://github.com/alexwangdev/what-make-me-sick.git
+cd what-make-me-sick
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m src.api                  # web UI at http://127.0.0.1:8000
+```
+
+Windows (PowerShell):
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m src.cli build        # one command: (re)build mysick.rl from data/ (idempotent)
-.venv\Scripts\python -m src.api              # web UI at http://127.0.0.1:8000
+.venv\Scripts\python -m src.api
 ```
 
-The repo includes a prebuilt `mysick.rl` holding the demo diary. `build` recreates it from `data/`. Developed on Python 3.13; requires 3.10+.
+**First result:** open http://127.0.0.1:8000/#/meal/m-1124-dinner. The Tuesday hotpot shows **Strong match** and names shrimp. Then try:
 
-Run the tests (the 20 acceptance tests from the spec, plus interface tests):
+| Page | URL | What you should see |
+|---|---|---|
+| Trace the hotpot rash | `/#/trace/e-1124-2330-sam` | top suspect shrimp, path hotpot → shrimp paste → shrimp, 5 h lag |
+| Suspect ranking | `/#/ranking` | rash: shrimp #1 (3 co-occurrences, 1 quiet, high); bloating: milk #1, medium |
+| Household compare | `/#/household` | Sam reacts; Jordan ate the same hotpot and is fine; Lily: insufficient data |
+| Confounder-heavy headache | `/#/trace/e-1126-1000-sam` | "No strong food suspect"; sleep and stress lead |
+| Trace subgraph | `/#/graph/e-1124-2330-sam` | the candidate subgraph with computed `SUSPECT_FOR` edges |
+| Before eating | `/#/check/grapefruit` | eaten 2 times, plus the grapefruit + atorvastatin interaction |
 
-```powershell
-.venv\Scripts\python -m pytest -q
+Other entry points (replace `.venv/bin/python` with `.venv\Scripts\python` on Windows):
+
+```bash
+.venv/bin/python -m src.cli build              # rebuild mysick.rl from data/ (idempotent: same counts every time)
+.venv/bin/python -m src.cli check_meal m-1124-dinner
+.venv/bin/python -m src.mcp.server --db mysick.rl    # MCP server for agents (stdio)
+.venv/bin/python -m pytest -q                  # the 20 acceptance tests from the spec + interface tests
 ```
+
+## Where the data lives
+
+- **Persistent store:** [`mysick.rl`](mysick.rl) at the repo root, a single-file Relate graph with the 14-day demo diary and its computed edges. Override with `--db` or `MYSICK_DB`.
+- **Seed it was built from:** [`data/seed_diary.json`](data/seed_diary.json) (generated by `data/build_seed.py`), [`data/food_dictionary.json`](data/food_dictionary.json), [`data/interaction_rules.json`](data/interaction_rules.json), [`data/products.json`](data/products.json).
+
+**Inspect the graph yourself** (stop the web UI first; it holds the file lock):
+
+```python
+import relate
+db = relate.connect("mysick.rl", read_only=True)
+
+# Top computed suspect for each of Sam's rash episodes
+for r in db.execute("""
+    MATCH (:Person {name:'Sam'})-[:EXPERIENCED]->(e:SymptomEpisode)-[:OF_TYPE]->(:Symptom {name:'rash'})
+    MATCH (i:Ingredient)-[s:SUSPECT_FOR]->(e) WHERE s.rank = 1
+    RETURN e.started_at AS episode, i.name AS top_suspect, s.lag_hours AS lag_h ORDER BY episode"""):
+    print(r)        # shrimp, shrimp, shrimp (lags 3, 2, 5 h)
+
+# Same hotpot, different people
+for r in db.execute("""
+    MATCH (p:Person)-[:ATE]->(m:Meal {id:'m-1124-dinner'})-[:INCLUDES]->(f:FoodItem)
+          -[:HAS_INGREDIENT]->(:Ingredient {name:'shrimp'})
+    OPTIONAL MATCH (p)-[:EXPERIENCED]->(e:SymptomEpisode)
+      WHERE e.started_at > m.at AND e.started_at <= m.at + duration({hours: 72})
+    RETURN p.name AS person, f.name AS via, collect(e.id) AS episodes_after"""):
+    print(r)        # Jordan: [] — personal, not "the restaurant was bad"
+
+# Ingredients suspected for more than one symptom
+print(db.execute("MATCH (i:Ingredient)-[:CO_SUSPECT]->(s:Symptom) "
+                 "RETURN i.name AS ingredient, collect(s.name) AS symptoms").fetchall())
+db.close()
+```
+
+Features at a glance: offline, **no API key needed** for anything (logging, tracing, rankings, planning, digest, doctor export, sharing, merging). Natural-language logging uses a local rule-based parser and never calls an LLM.
 
 ## The demo diary
 
@@ -46,7 +155,7 @@ Useful ids: hotpot meal `m-1124-dinner`, hotpot rash `e-1124-2330-sam`, ibuprofe
 
 ## Query examples (CLI)
 
-Each command name matches an MCP tool name. Output is JSON.
+Each command name matches an MCP tool name. Output is JSON. (PowerShell paths shown; use `.venv/bin/python` on macOS / Linux.)
 
 ```powershell
 .venv\Scripts\python -m src.cli explain_episode e-1124-2330-sam          # who did this one?
