@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Made Me Sick</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/timeline"><span class="mark">↺</span> What Made Me Sick</a>
+  <nav id="nav">
+    <a href="#/timeline">Timeline</a>
+    <a href="#/log">Log</a>
+    <a href="#/ranking">Suspects</a>
+    <a href="#/household">Household</a>
+    <a href="#/check">Before eating</a>
+    <a href="#/planner">Planner</a>
+    <a href="#/digest">Digest</a>
+    <a href="#/share">Export &amp; share</a>
+  </nav>
+  <div class="who">
+    <select id="person" title="Whose diary"></select>
+    <button id="sick" class="btn danger">I feel sick</button>
+  </div>
+</header>
+<div id="banner" class="banner hidden"></div>
+<main id="view"><p class="muted">Loading…</p></main>
+<dialog id="dlg"><form method="dialog"><div id="dlgbody"></div><menu><button class="btn">Close</button></menu></form></dialog>
+<script src="app.js"></script>
+</body>
+</html>

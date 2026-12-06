@@ -1,0 +1,75 @@
+{
+  "_note": "ILLUSTRATIVE drug-food interaction rules for demo purposes. This is NOT a complete or authoritative clinical database. Ask a pharmacist or doctor.",
+  "rules": [
+    {
+      "id": "R-grapefruit-statin",
+      "ingredients": ["grapefruit"],
+      "med_categories": ["statin"],
+      "med_ingredients": ["atorvastatin", "simvastatin", "lovastatin"],
+      "window_hours": 24,
+      "severity": "moderate",
+      "source": "Illustrative, after common pharmacist guidance on CYP3A4 inhibition",
+      "note": "Grapefruit can raise blood levels of some statins. Ask whether your statin is affected."
+    },
+    {
+      "id": "R-alcohol-metronidazole",
+      "ingredients": ["alcohol"],
+      "med_categories": ["nitroimidazole antibiotic"],
+      "med_ingredients": ["metronidazole", "tinidazole"],
+      "window_hours": 72,
+      "severity": "major",
+      "source": "Illustrative, after common label warnings",
+      "note": "Alcohol with metronidazole can cause flushing, nausea and vomiting."
+    },
+    {
+      "id": "R-caffeine-theophylline",
+      "ingredients": ["caffeine"],
+      "med_categories": ["methylxanthine bronchodilator"],
+      "med_ingredients": ["theophylline", "aminophylline"],
+      "window_hours": 8,
+      "severity": "moderate",
+      "source": "Illustrative, after common pharmacist guidance",
+      "note": "Caffeine adds to theophylline side effects such as jitteriness and palpitations."
+    },
+    {
+      "id": "R-vitk-warfarin",
+      "ingredients": ["spinach", "broccoli"],
+      "med_categories": ["vitamin K antagonist"],
+      "med_ingredients": ["warfarin"],
+      "window_hours": 48,
+      "severity": "moderate",
+      "source": "Illustrative, after common anticoagulation clinic guidance",
+      "note": "Large swings in vitamin K intake can change how warfarin works. Consistency matters more than avoidance."
+    },
+    {
+      "id": "R-tyramine-maoi",
+      "ingredients": ["aged cheese", "cured meat"],
+      "med_categories": ["MAO inhibitor"],
+      "med_ingredients": ["phenelzine", "tranylcypromine", "selegiline"],
+      "window_hours": 24,
+      "severity": "major",
+      "source": "Illustrative, after common label warnings",
+      "note": "Tyramine-rich foods with MAO inhibitors can raise blood pressure sharply."
+    },
+    {
+      "id": "R-dairy-tetracycline",
+      "ingredients": ["milk"],
+      "med_categories": ["tetracycline antibiotic"],
+      "med_ingredients": ["doxycycline", "tetracycline", "minocycline"],
+      "window_hours": 3,
+      "severity": "minor",
+      "source": "Illustrative, after common label directions",
+      "note": "Calcium in dairy can reduce absorption of some tetracyclines."
+    },
+    {
+      "id": "R-alcohol-nsaid",
+      "ingredients": ["alcohol"],
+      "med_categories": ["NSAID"],
+      "med_ingredients": ["ibuprofen", "naproxen"],
+      "window_hours": 6,
+      "severity": "minor",
+      "source": "Illustrative, after common label warnings",
+      "note": "Alcohol with NSAIDs raises the risk of stomach irritation."
+    }
+  ]
+}

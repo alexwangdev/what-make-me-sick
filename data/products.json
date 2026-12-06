@@ -1,0 +1,9 @@
+{
+  "_note": "Bundled offline product table for barcode scans. Unknown barcodes fall back to a name prompt and trace at food level.",
+  "products": [
+    {"barcode": "6901234567892", "name": "prawn crackers", "brand": "Golden Bay", "ingredients": ["tapioca", "shrimp", "palm oil"]},
+    {"barcode": "5012345678900", "name": "milk chocolate bar", "brand": "Cocoa Lane", "ingredients": ["milk", "cocoa", "sugar"]},
+    {"barcode": "4006381333931", "name": "wholewheat crackers", "brand": "Mill & Co", "ingredients": ["wheat", "palm oil"]},
+    {"barcode": "0123456789012", "name": "instant ramen cup", "brand": "QuickBowl", "ingredients": ["wheat", "palm oil", "soy", "chili"]}
+  ]
+}

@@ -1,0 +1,2168 @@
+{
+ "persons": [
+  {
+   "id": "p-sam",
+   "name": "Sam",
+   "role": "primary",
+   "track_menstrual": true
+  },
+  {
+   "id": "p-jordan",
+   "name": "Jordan",
+   "role": "partner",
+   "track_menstrual": false
+  },
+  {
+   "id": "p-lily",
+   "name": "Lily",
+   "role": "child",
+   "track_menstrual": false
+  }
+ ],
+ "symptoms": [
+  "bloating",
+  "rash",
+  "diarrhea",
+  "reflux",
+  "headache",
+  "stomach pain",
+  "nausea",
+  "fatigue"
+ ],
+ "medications": [
+  {
+   "name": "atorvastatin",
+   "category": "statin",
+   "active_ingredient": "atorvastatin"
+  },
+  {
+   "name": "ibuprofen",
+   "category": "NSAID",
+   "active_ingredient": "ibuprofen"
+  },
+  {
+   "name": "cetirizine",
+   "category": "antihistamine",
+   "active_ingredient": "cetirizine"
+  }
+ ],
+ "meals": [
+  {
+   "id": "m-1116-breakfast",
+   "at": "2026-11-16T07:30:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "toast",
+     "amount": "normal"
+    },
+    {
+     "food": "scrambled eggs",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1116-lunch",
+   "at": "2026-11-16T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "latte",
+     "amount": "normal"
+    },
+    {
+     "food": "grilled pork",
+     "amount": "normal"
+    },
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1116-dinner",
+   "at": "2026-11-16T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "grilled pork",
+     "amount": "normal"
+    },
+    {
+     "food": "bok choy stir-fry",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1117-breakfast",
+   "at": "2026-11-17T07:30:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "oatmeal",
+     "amount": "normal"
+    },
+    {
+     "food": "banana",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1117-lunch",
+   "at": "2026-11-17T12:30:00",
+   "meal_type": "lunch",
+   "note": "noodle bar near office",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "shrimp fried rice",
+     "amount": "normal"
+    },
+    {
+     "food": "green tea",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1117-dinner",
+   "at": "2026-11-17T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "steamed fish",
+     "amount": "normal"
+    },
+    {
+     "food": "stir-fried cabbage",
+     "amount": "normal"
+    },
+    {
+     "food": "tomato egg stir-fry",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1118-breakfast",
+   "at": "2026-11-18T07:30:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "grapefruit",
+     "amount": "normal"
+    },
+    {
+     "food": "toast",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1118-lunch",
+   "at": "2026-11-18T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "spicy beef noodle soup",
+     "amount": "normal"
+    },
+    {
+     "food": "apple",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1118-dinner",
+   "at": "2026-11-18T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "mapo tofu",
+     "amount": "normal"
+    },
+    {
+     "food": "broccoli",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1118-snack",
+   "at": "2026-11-18T21:30:00",
+   "meal_type": "snack",
+   "note": "not in the dictionary",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "night market skewer",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1119-breakfast",
+   "at": "2026-11-19T07:30:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "yogurt",
+     "amount": "normal"
+    },
+    {
+     "food": "granola",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1119-lunch",
+   "at": "2026-11-19T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "sushi roll",
+     "amount": "normal"
+    },
+    {
+     "food": "miso soup",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1119-dinner",
+   "at": "2026-11-19T19:00:00",
+   "meal_type": "dinner",
+   "note": "work dinner",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "shrimp dumplings",
+     "amount": "normal"
+    },
+    {
+     "food": "cucumber salad",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1120-breakfast",
+   "at": "2026-11-20T07:30:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "toast",
+     "amount": "normal"
+    },
+    {
+     "food": "fried egg",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1120-lunch",
+   "at": "2026-11-20T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "kung pao chicken",
+     "amount": "normal"
+    },
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1120-dinner",
+   "at": "2026-11-20T18:30:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "cheese pizza",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1121-breakfast",
+   "at": "2026-11-21T09:00:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "pancakes",
+     "amount": "normal"
+    },
+    {
+     "food": "maple syrup",
+     "amount": "normal"
+    },
+    {
+     "food": "fruit bowl",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1121-lunch",
+   "at": "2026-11-21T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "avocado toast",
+     "amount": "normal"
+    },
+    {
+     "food": "carrot sticks",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1121-snack",
+   "at": "2026-11-21T13:30:00",
+   "meal_type": "snack",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "dark chocolate",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1121-dinner",
+   "at": "2026-11-21T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "beef stir-fry",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1122-breakfast",
+   "at": "2026-11-22T09:00:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "fruit bowl",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1122-lunch",
+   "at": "2026-11-22T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "shrimp tempura",
+     "amount": "normal"
+    },
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1122-dinner",
+   "at": "2026-11-22T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "chicken soup",
+     "amount": "normal"
+    },
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1123-breakfast",
+   "at": "2026-11-23T07:30:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "jam toast",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1123-lunch",
+   "at": "2026-11-23T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "udon",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1123-dinner",
+   "at": "2026-11-23T18:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "spaghetti bolognese",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1124-breakfast",
+   "at": "2026-11-24T07:30:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "oatmeal",
+     "amount": "normal"
+    },
+    {
+     "food": "banana",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1124-lunch",
+   "at": "2026-11-24T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "tomato egg stir-fry",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1124-dinner",
+   "at": "2026-11-24T18:30:00",
+   "meal_type": "dinner",
+   "note": "Tuesday hotpot at Golden Pot",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": [
+      "beer",
+      "chili oil"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "food": "shrimp paste",
+     "amount": "normal"
+    },
+    {
+     "food": "beef tripe",
+     "amount": "normal"
+    },
+    {
+     "food": "lamb slices",
+     "amount": "normal"
+    },
+    {
+     "food": "napa cabbage",
+     "amount": "normal"
+    },
+    {
+     "food": "tofu",
+     "amount": "normal"
+    },
+    {
+     "food": "glass noodles",
+     "amount": "normal"
+    },
+    {
+     "food": "chili oil",
+     "amount": "normal"
+    },
+    {
+     "food": "beer",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1125-breakfast",
+   "at": "2026-11-25T07:30:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "grapefruit",
+     "amount": "normal"
+    },
+    {
+     "food": "toast",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1125-lunch",
+   "at": "2026-11-25T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "latte",
+     "amount": "normal"
+    },
+    {
+     "food": "bagel",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1125-dinner",
+   "at": "2026-11-25T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "grilled salmon",
+     "amount": "normal"
+    },
+    {
+     "food": "spinach salad",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1126-breakfast",
+   "at": "2026-11-26T07:00:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "oatmeal",
+     "amount": "normal"
+    },
+    {
+     "food": "jam toast",
+     "amount": "normal"
+    },
+    {
+     "food": "green tea",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1126-lunch",
+   "at": "2026-11-26T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "tomato egg stir-fry",
+     "amount": "normal"
+    },
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "apple",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1126-dinner",
+   "at": "2026-11-26T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "mac and cheese",
+     "amount": "normal"
+    },
+    {
+     "food": "carrot sticks",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1127-breakfast",
+   "at": "2026-11-27T07:30:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "toast",
+     "amount": "normal"
+    },
+    {
+     "food": "fried egg",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1127-lunch",
+   "at": "2026-11-27T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "ramen",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1127-dinner-lily",
+   "at": "2026-11-27T18:00:00",
+   "meal_type": "dinner",
+   "note": "Lily at grandma's",
+   "eaters": [
+    {
+     "person": "p-lily",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "fish fingers",
+     "amount": "normal"
+    },
+    {
+     "food": "potato wedges",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1127-dinner",
+   "at": "2026-11-27T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "chicken curry",
+     "amount": "normal"
+    },
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1128-breakfast",
+   "at": "2026-11-28T09:00:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "toast",
+     "amount": "normal"
+    },
+    {
+     "food": "scrambled eggs",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1128-lunch",
+   "at": "2026-11-28T12:00:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "chicken sandwich",
+     "amount": "normal"
+    },
+    {
+     "food": "apple",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1128-dinner",
+   "at": "2026-11-28T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "grilled pork",
+     "amount": "normal"
+    },
+    {
+     "food": "stir-fried cabbage",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1129-breakfast",
+   "at": "2026-11-29T09:00:00",
+   "meal_type": "breakfast",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "oatmeal",
+     "amount": "normal"
+    },
+    {
+     "food": "apple",
+     "amount": "normal"
+    },
+    {
+     "food": "black coffee",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1129-lunch",
+   "at": "2026-11-29T12:30:00",
+   "meal_type": "lunch",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "cucumber salad",
+     "amount": "normal"
+    },
+    {
+     "food": "miso soup",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1129-lunch-jordan",
+   "at": "2026-11-29T12:30:00",
+   "meal_type": "lunch",
+   "note": "Jordan, lunch out",
+   "eaters": [
+    {
+     "person": "p-jordan",
+     "portion": "solo",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "shrimp tempura",
+     "amount": "normal"
+    },
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    }
+   ]
+  },
+  {
+   "id": "m-1129-dinner",
+   "at": "2026-11-29T19:00:00",
+   "meal_type": "dinner",
+   "note": "",
+   "eaters": [
+    {
+     "person": "p-sam",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-jordan",
+     "portion": "shared",
+     "skip": []
+    },
+    {
+     "person": "p-lily",
+     "portion": "shared",
+     "skip": []
+    }
+   ],
+   "items": [
+    {
+     "food": "steamed rice",
+     "amount": "normal"
+    },
+    {
+     "food": "steamed fish",
+     "amount": "normal"
+    },
+    {
+     "food": "broccoli",
+     "amount": "normal"
+    }
+   ]
+  }
+ ],
+ "episodes": [
+  {
+   "id": "e-1116-1730-sam",
+   "person": "p-sam",
+   "symptom": "bloating",
+   "started_at": "2026-11-16T17:30:00",
+   "severity": 3,
+   "duration_min": 120,
+   "note": ""
+  },
+  {
+   "id": "e-1119-2200-sam",
+   "person": "p-sam",
+   "symptom": "rash",
+   "started_at": "2026-11-19T22:00:00",
+   "severity": 3,
+   "duration_min": 240,
+   "note": "itchy welts on arms"
+  },
+  {
+   "id": "e-1119-2300-sam",
+   "person": "p-sam",
+   "symptom": "stomach pain",
+   "started_at": "2026-11-19T23:00:00",
+   "severity": 2,
+   "duration_min": 90,
+   "note": ""
+  },
+  {
+   "id": "e-1120-2330-sam",
+   "person": "p-sam",
+   "symptom": "bloating",
+   "started_at": "2026-11-20T23:30:00",
+   "severity": 3,
+   "duration_min": 120,
+   "note": ""
+  },
+  {
+   "id": "e-1121-1400-sam",
+   "person": "p-sam",
+   "symptom": "bloating",
+   "started_at": "2026-11-21T14:00:00",
+   "severity": 2,
+   "duration_min": 120,
+   "note": ""
+  },
+  {
+   "id": "e-1121-1600-sam",
+   "person": "p-sam",
+   "symptom": "headache",
+   "started_at": "2026-11-21T16:00:00",
+   "severity": 3,
+   "duration_min": 180,
+   "note": ""
+  },
+  {
+   "id": "e-1122-1430-sam",
+   "person": "p-sam",
+   "symptom": "rash",
+   "started_at": "2026-11-22T14:30:00",
+   "severity": 3,
+   "duration_min": 180,
+   "note": ""
+  },
+  {
+   "id": "e-1122-1530-sam",
+   "person": "p-sam",
+   "symptom": "stomach pain",
+   "started_at": "2026-11-22T15:30:00",
+   "severity": 2,
+   "duration_min": 60,
+   "note": ""
+  },
+  {
+   "id": "e-1123-2300-sam",
+   "person": "p-sam",
+   "symptom": "bloating",
+   "started_at": "2026-11-23T23:00:00",
+   "severity": 2,
+   "duration_min": 120,
+   "note": ""
+  },
+  {
+   "id": "e-1124-2330-sam",
+   "person": "p-sam",
+   "symptom": "rash",
+   "started_at": "2026-11-24T23:30:00",
+   "severity": 4,
+   "duration_min": 300,
+   "note": "rash by midnight, neck and arms"
+  },
+  {
+   "id": "e-1125-0030-lily",
+   "person": "p-lily",
+   "symptom": "rash",
+   "started_at": "2026-11-25T00:30:00",
+   "severity": 2,
+   "duration_min": 120,
+   "note": "red patches on cheeks"
+  },
+  {
+   "id": "e-1125-1700-sam",
+   "person": "p-sam",
+   "symptom": "bloating",
+   "started_at": "2026-11-25T17:00:00",
+   "severity": 3,
+   "duration_min": 120,
+   "note": ""
+  },
+  {
+   "id": "e-1126-1000-sam",
+   "person": "p-sam",
+   "symptom": "headache",
+   "started_at": "2026-11-26T10:00:00",
+   "severity": 4,
+   "duration_min": 240,
+   "note": "after a terrible night"
+  },
+  {
+   "id": "e-1127-1600-sam",
+   "person": "p-sam",
+   "symptom": "stomach pain",
+   "started_at": "2026-11-27T16:00:00",
+   "severity": 2,
+   "duration_min": 60,
+   "note": ""
+  },
+  {
+   "id": "e-1127-2130-sam",
+   "person": "p-sam",
+   "symptom": "reflux",
+   "started_at": "2026-11-27T21:30:00",
+   "severity": 3,
+   "duration_min": 90,
+   "note": ""
+  },
+  {
+   "id": "e-1128-1600-sam",
+   "person": "p-sam",
+   "symptom": "bloating",
+   "started_at": "2026-11-28T16:00:00",
+   "severity": 2,
+   "duration_min": 120,
+   "note": "period started"
+  }
+ ],
+ "doses": [
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-16T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-17T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-18T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-19T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-20T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-21T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-22T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-23T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-24T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-25T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-26T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-27T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-28T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "atorvastatin",
+   "at": "2026-11-29T21:00:00",
+   "dose": "20 mg"
+  },
+  {
+   "person": "p-sam",
+   "medication": "ibuprofen",
+   "at": "2026-11-21T10:00:00",
+   "dose": "400 mg"
+  }
+ ],
+ "confounders": [
+  {
+   "id": "c-1116-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-16T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1116-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-16T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1116-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-16T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1116-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-16T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1117-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-17T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1117-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-17T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1117-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-17T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1117-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-17T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1118-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-18T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1118-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-18T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1118-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-18T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1118-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-18T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1119-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-19T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1119-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-19T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1119-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-19T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1119-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-19T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1120-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-20T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1120-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-20T21:30:00",
+   "level": 3,
+   "note": ""
+  },
+  {
+   "id": "c-1120-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-20T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1120-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-20T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1121-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-21T06:30:00",
+   "hours": 6.5,
+   "quality": "ok"
+  },
+  {
+   "id": "c-1121-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-21T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1121-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-21T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1121-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-21T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1122-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-22T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1122-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-22T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1122-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-22T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1122-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-22T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1123-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-23T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1123-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-23T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1123-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-23T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1123-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-23T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1124-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-24T06:30:00",
+   "hours": 6.5,
+   "quality": "ok"
+  },
+  {
+   "id": "c-1124-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-24T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1124-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-24T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1124-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-24T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1125-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-25T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1125-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-25T21:30:00",
+   "level": 5,
+   "note": "deadline crunch"
+  },
+  {
+   "id": "c-1125-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-25T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1125-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-25T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1126-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-26T06:30:00",
+   "hours": 4,
+   "quality": "poor"
+  },
+  {
+   "id": "c-1126-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-26T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1126-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-26T08:00:00",
+   "temp_c": 4,
+   "swing_c": 9
+  },
+  {
+   "id": "c-1126-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-26T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1127-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-27T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1127-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-27T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1127-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-27T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1127-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-27T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1128-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-28T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1128-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-28T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1128-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-28T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1128-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-28T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1129-0630-sleep-sam",
+   "person": "p-sam",
+   "kind": "sleep",
+   "at": "2026-11-29T06:30:00",
+   "hours": 7.5,
+   "quality": "good"
+  },
+  {
+   "id": "c-1129-2130-stress-sam",
+   "person": "p-sam",
+   "kind": "stress",
+   "at": "2026-11-29T21:30:00",
+   "level": 2,
+   "note": ""
+  },
+  {
+   "id": "c-1129-0800-weather-sam",
+   "person": "p-sam",
+   "kind": "weather",
+   "at": "2026-11-29T08:00:00",
+   "temp_c": 12,
+   "swing_c": 3
+  },
+  {
+   "id": "c-1129-0630-sleep-jordan",
+   "person": "p-jordan",
+   "kind": "sleep",
+   "at": "2026-11-29T06:30:00",
+   "hours": 7,
+   "quality": "good"
+  },
+  {
+   "id": "c-1118-1800-exercise-sam",
+   "person": "p-sam",
+   "kind": "exercise",
+   "at": "2026-11-18T18:00:00",
+   "intensity": "medium",
+   "duration_min": 30
+  },
+  {
+   "id": "c-1123-1800-exercise-sam",
+   "person": "p-sam",
+   "kind": "exercise",
+   "at": "2026-11-23T18:00:00",
+   "intensity": "medium",
+   "duration_min": 40
+  },
+  {
+   "id": "c-1124-1830-activity-sam",
+   "person": "p-sam",
+   "kind": "activity",
+   "at": "2026-11-24T18:30:00",
+   "activity": "alcohol"
+  },
+  {
+   "id": "c-1125-2345-activity-sam",
+   "person": "p-sam",
+   "kind": "activity",
+   "at": "2026-11-25T23:45:00",
+   "activity": "late night"
+  },
+  {
+   "id": "c-1128-0800-menstrual-sam",
+   "person": "p-sam",
+   "kind": "menstrual",
+   "at": "2026-11-28T08:00:00",
+   "cycle_day": 1,
+   "phase": "menstrual"
+  },
+  {
+   "id": "c-1129-0800-menstrual-sam",
+   "person": "p-sam",
+   "kind": "menstrual",
+   "at": "2026-11-29T08:00:00",
+   "cycle_day": 2,
+   "phase": "menstrual"
+  },
+  {
+   "id": "c-1116-0800-menstrual-sam",
+   "person": "p-sam",
+   "kind": "menstrual",
+   "at": "2026-11-16T08:00:00",
+   "cycle_day": 17,
+   "phase": "luteal"
+  }
+ ],
+ "plans": []
+}
