@@ -66,18 +66,23 @@ def long_term(d: Diary, pid: str, symptom: str) -> dict:
         for item, via in x.items.items():
             s = stats.setdefault(item, {"item": item, "kind": d.item_kind.get(item, "ingredient"),
                                         "exposures": 0, "followed": 0, "followed_w": 0.0, "quiet": 0,
-                                        "pending": 0, "episodes": set(), "via": set(), "quiet_meals": []})
+                                        "pending": 0, "episodes": set(), "via": set(), "quiet_meals": [],
+                                        "exposures_d": 0.0, "followed_d": 0.0, "quiet_d": 0.0})
             s["via"].update(via)
             if pending:
                 s["pending"] += 1
                 continue
+            dose = x.dose.get(item, 1.0)  # v2.1: a large portion is stronger evidence either way
             s["exposures"] += 1
+            s["exposures_d"] += dose
             if f:
                 s["followed"] += 1
-                s["followed_w"] += max(weight[e.id] for e in f)
+                s["followed_d"] += dose
+                s["followed_w"] += dose * max(weight[e.id] for e in f)
                 s["episodes"].update(e.id for e in f)
             else:
                 s["quiet"] += 1
+                s["quiet_d"] += dose
                 s["quiet_meals"].append(x.meal.id)
 
     total_w = sum(weight.values()) or 1.0
@@ -87,16 +92,18 @@ def long_term(d: Diary, pid: str, symptom: str) -> dict:
             continue
         cooc = len(s["episodes"])
         cooc_w = sum(weight[e] for e in s["episodes"])
-        rate = s["followed_w"] / s["exposures"] if s["exposures"] else 0.0
+        rate = s["followed_w"] / s["exposures_d"] if s["exposures_d"] else 0.0
         coverage = cooc_w / total_w
         lift = rate / baseline if baseline else 0.0
         lift_norm = min(max(lift - 1.0, 0.0) / 2.0, 1.0)
-        neg = max(0.2, 1.0 - 0.15 * s["quiet"])
+        neg = max(0.2, 1.0 - 0.15 * s["quiet_d"])
         score = (rate * 0.4 + coverage * 0.3 + lift_norm * 0.3) * neg
         rows.append({
             "item": s["item"], "kind": s["kind"], "via": sorted(s["via"]),
             "not_decomposed": s["kind"] == "food",
             "co_occurrences": cooc, "quiet": s["quiet"], "exposures": s["exposures"],
+            "dose_weighted": {"co_occurrences": round(s["followed_d"], 1), "quiet": round(s["quiet_d"], 1),
+                              "exposures": round(s["exposures_d"], 1)},
             "pending": s["pending"],
             "discounted_episodes": sorted(e for e in s["episodes"] if weight[e] < 1),
             "episodes": sorted(s["episodes"]),

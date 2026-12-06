@@ -1,4 +1,4 @@
-"""Graph model (spec section 3): 12 node types, 14 edge types."""
+"""Graph model (spec section 3): 12 node types, 15 edge types (v2.1 adds SUBSTITUTES)."""
 
 NODE_TYPES = {
     "Person": "id",
@@ -31,6 +31,7 @@ EDGE_TYPES = {
     "CO_OCCURS": ("Symptom", "Symptom"),
     "TARGETS": ("EliminationPlan", "Ingredient"),
     "SUMMARIZES": ("Digest", "Ingredient|Symptom"),
+    "SUBSTITUTES": ("Ingredient", "Ingredient"),  # v2.1: curated / user swap ideas {note, source}
 }
 
 # Computed edges: produced by scoring runs, bulk-deletable, never user-entered.

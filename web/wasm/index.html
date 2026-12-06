@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What Made Me Sick — try it in your browser</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+  <header class="wasm-head">
+    <div class="wrap">
+      <div><b>What Made Me Sick</b> <span class="muted">· browser demo, no install</span></div>
+      <div id="engine" class="small muted">starting Relate…</div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="privacy" role="note">🔒 <b>Your file never leaves this tab.</b> Read-only demo — the local app is the full version (logging, planner, digest, export, MCP).</div>
+    <p class="muted" id="intro">This page runs <b>Relate compiled to WebAssembly</b>. The seed diary (14 days, 3 people) is loaded into an in-memory graph in this tab, and every answer below is computed here with the same Cypher the local app uses. Nothing is sent anywhere; there is no server.</p>
+
+    <section class="card controls">
+      <div class="row">
+        <div><label for="who">Person</label><select id="who"></select></div>
+        <div class="dropzone" id="drop" tabindex="0">
+          <b>Load my diary</b> — drop a <code>mysick.snapshot.json</code> here or <label class="linkbtn" for="file">choose a file</label>
+          <input type="file" id="file" accept=".json,.rl,application/json" hidden>
+          <div class="small muted">Export it from the local app (Share → Snapshot for the browser demo) or <code>python -m src.cli export_snapshot mysick.snapshot.json</code>. Read in this tab only; a reload discards it.</div>
+        </div>
+        <button class="btn" id="reset">Reset to seed diary</button>
+      </div>
+      <div id="source" class="small muted"></div>
+    </section>
+
+    <div class="tabs" id="tabs">
+      <button data-tab="trace" class="on">Trace an episode</button>
+      <button data-tab="meal">Was this meal the culprit?</button>
+      <button data-tab="rank">Suspect ranking</button>
+    </div>
+    <div id="view"><div class="muted">Loading…</div></div>
+    <div class="disclaimer"><b>Not a diagnosis.</b> Correlation is not causation. This does not replace a medical diagnosis; severe or recurring symptoms need a clinician.</div>
+    <p class="small muted">Run the full app locally: <code>git clone https://github.com/alexwangdev/what-make-me-sick</code>, <code>pip install -r requirements.txt</code>, <code>python -m src.api</code>. Engine: <code>@relate/relate-wasm</code> 1.5.0 (Apache-2.0), vendored unmodified under <code>web/wasm/relate/</code>.</p>
+  </main>
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+.wrap { max-width: 1000px; margin: 0 auto; padding: 0 1rem; }
+.wasm-head { border-bottom: 1px solid var(--line); background: var(--card); padding: .7rem 0; margin-bottom: 1rem; }
+.wasm-head .wrap { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.privacy { background: var(--accent-soft); color: var(--ink); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0 1rem; }
+.controls .row { align-items: stretch; }
+.dropzone { flex: 1; min-width: 280px; border: 2px dashed var(--line); border-radius: 10px; padding: .6rem .8rem; }
+.dropzone.over { border-color: var(--accent); background: var(--accent-soft); }
+.pickers { margin: .6rem 0; }
+.pickers select { max-width: 100%; }
+details.cypher pre { white-space: pre-wrap; font-size: .8rem; }

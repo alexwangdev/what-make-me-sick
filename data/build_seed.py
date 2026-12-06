@@ -34,14 +34,15 @@ def at(day, hhmm):
     return DAY0 + timedelta(days=day - 1, hours=h, minutes=m)
 
 
-def meal(day, hhmm, mtype, eaters, foods, note="", skip=None):
+def meal(day, hhmm, mtype, eaters, foods, note="", skip=None, amounts=None):
+    """amounts: {food: small|normal|large} -> INCLUDES.amount (v2.1 dose-response)."""
     t = at(day, hhmm)
     mid = f"m-{t:%m%d}-{mtype}" + ("" if eaters != [J] and eaters != [L] else f"-{eaters[0][2:]}")
     meals.append({
         "id": mid, "at": t.isoformat(), "meal_type": mtype, "note": note,
         "eaters": [{"person": p, "portion": "shared" if len(eaters) > 1 else "solo",
                     "skip": (skip or {}).get(p, [])} for p in eaters],
-        "items": [{"food": f, "amount": "normal"} for f in foods],
+        "items": [{"food": f, "amount": (amounts or {}).get(f, "normal")} for f in foods],
     })
     return mid
 
@@ -67,7 +68,8 @@ meal(1, "19:00", "dinner", FAMILY, ["steamed rice", "grilled pork", "bok choy st
 ep(S, 1, "17:30", "bloating", 3)
 # Day 2 Tue 17
 meal(2, "07:30", "breakfast", ADULTS, ["oatmeal", "banana", "black coffee"])
-meal(2, "12:30", "lunch", ADULTS, ["shrimp fried rice", "green tea"], note="noodle bar near office")
+meal(2, "12:30", "lunch", ADULTS, ["shrimp fried rice", "green tea"], note="noodle bar near office",
+     amounts={"shrimp fried rice": "small"})
 meal(2, "19:00", "dinner", FAMILY, ["steamed rice", "steamed fish", "stir-fried cabbage", "tomato egg stir-fry"])
 # Day 3 Wed 18
 meal(3, "07:30", "breakfast", ADULTS, ["grapefruit", "toast", "black coffee"])
@@ -76,8 +78,9 @@ meal(3, "19:00", "dinner", FAMILY, ["steamed rice", "mapo tofu", "broccoli"])
 meal(3, "21:30", "snack", [S], ["night market skewer"], note="not in the dictionary")
 # Day 4 Thu 19
 meal(4, "07:30", "breakfast", ADULTS, ["yogurt", "granola", "black coffee"])
-meal(4, "12:30", "lunch", [S], ["sushi roll", "miso soup"])
-meal(4, "19:00", "dinner", [S], ["shrimp dumplings", "cucumber salad"], note="work dinner")
+meal(4, "12:30", "lunch", [S], ["cucumber roll", "miso soup"])
+meal(4, "19:00", "dinner", [S], ["shrimp dumplings", "cucumber salad"], note="work dinner",
+     amounts={"shrimp dumplings": "large"})
 ep(S, 4, "22:00", "rash", 3, 240, "itchy welts on arms")
 ep(S, 4, "23:00", "stomach pain", 2, 90)
 # Day 5 Fri 20

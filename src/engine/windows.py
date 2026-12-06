@@ -30,6 +30,17 @@ NON_PREFERRED_FACTOR = 0.6
 
 MIN_EPISODES = 3  # fewer than this -> "insufficient data" (spec 4.4)
 
+# Dose-response (v2.1 spec 4): INCLUDES.amount, falling back to the HAS_INGREDIENT amount tier
+# when the meal amount is normal / unset.
+DOSE = {"taste": 0.5, "small": 0.5, "normal": 1.0, "large": 1.5}
+DOSE_TAG = {0.5: "S", 1.0: "·", 1.5: "L"}
+
+
+def dose_factor(meal_amount: str | None, tier: str | None = None) -> float:
+    if meal_amount and meal_amount != "normal" and meal_amount in DOSE:
+        return DOSE[meal_amount]
+    return DOSE.get(tier or "normal", 1.0)
+
 
 def preferred(symptom: str) -> list[str]:
     return SYMPTOM_WINDOWS.get(symptom, DEFAULT_WINDOWS)

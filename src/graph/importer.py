@@ -25,14 +25,20 @@ def load_json(name: str) -> dict:
     return json.loads((DATA / name).read_text(encoding="utf-8"))
 
 
-def upsert_dictionary(store: Store, foods: dict[str, list[str]]):
+def upsert_dictionary(store: Store, foods: dict[str, list[str]], tiers: dict | None = None):
+    """FoodItem -HAS_INGREDIENT-> Ingredient, with an amount tier (default normal) per edge."""
+    tiers = tiers or {}
     rows = [{"food": f, "ings": ings} for f, ings in foods.items()]
+    tier_rows = [{"food": f, "ing": i, "amount": a} for f, m in tiers.items() if not f.startswith("_")
+                 for i, a in m.items()]
     store.write_many([
         ("UNWIND $rows AS r MERGE (:FoodItem {name: r.food})", {"rows": rows}),
         ("UNWIND $rows AS r UNWIND r.ings AS ing MERGE (:Ingredient {name: ing})", {"rows": rows}),
         ("UNWIND $rows AS r UNWIND r.ings AS ing "
          "MATCH (f:FoodItem {name: r.food}), (i:Ingredient {name: ing}) "
-         "MERGE (f)-[:HAS_INGREDIENT]->(i)", {"rows": rows}),
+         "MERGE (f)-[h:HAS_INGREDIENT]->(i) SET h.amount = coalesce(h.amount, 'normal')", {"rows": rows}),
+        ("UNWIND $rows AS r MATCH (:FoodItem {name: r.food})-[h:HAS_INGREDIENT]->(:Ingredient {name: r.ing}) "
+         "SET h.amount = r.amount", {"rows": tier_rows}),
     ])
 
 
@@ -45,6 +51,19 @@ def upsert_rules(store: Store, rules: list[dict]):
          "x.med_ingredients = r.med_ingredients, x.window_hours = r.window_hours, "
          "x.severity = r.severity, x.source = r.source, x.note = r.note", {"rows": rows}),
         ("UNWIND $rows AS r UNWIND r.ingredients AS ing MERGE (:Ingredient {name: ing})", {"rows": rows}),
+    ])
+
+
+def upsert_substitutes(store: Store, subs: list[dict]):
+    """Ingredient -SUBSTITUTES-> Ingredient {note, source}. Data, like interaction rules."""
+    rows = [{"from": s["from"], "to": s["to"], "note": s.get("note", ""), "source": s.get("source", "user")}
+            for s in subs or []]
+    if not rows:
+        return
+    store.write_many([
+        ("UNWIND $rows AS r MERGE (:Ingredient {name: r.from}) MERGE (:Ingredient {name: r.to})", {"rows": rows}),
+        ("UNWIND $rows AS r MATCH (a:Ingredient {name: r.from}), (b:Ingredient {name: r.to}) "
+         "MERGE (a)-[s:SUBSTITUTES]->(b) SET s.note = r.note, s.source = r.source", {"rows": rows}),
     ])
 
 
@@ -64,11 +83,13 @@ def upsert_diary(store: Store, d: dict):
     """Write a diary document (seed format, also the dump / merge format)."""
     st = []
     if d.get("foods"):
-        upsert_dictionary(store, d["foods"])
+        upsert_dictionary(store, d["foods"], d.get("tiers"))
     if d.get("rules"):
         upsert_rules(store, d["rules"])
     if d.get("products"):
         upsert_products(store, d["products"])
+    if d.get("substitutes"):
+        upsert_substitutes(store, d["substitutes"])
 
     st.append(("UNWIND $rows AS r MERGE (p:Person {id: r.id}) SET p.name = r.name, p.role = r.role, "
                "p.track_menstrual = coalesce(r.track_menstrual, false)", {"rows": d.get("persons", [])}))
@@ -150,8 +171,10 @@ def confounder_value(kind: str, p: dict) -> str:
 
 
 def import_seed(store: Store):
-    upsert_dictionary(store, load_json("food_dictionary.json")["foods"])
+    fd = load_json("food_dictionary.json")
+    upsert_dictionary(store, fd["foods"], fd.get("tiers"))
     upsert_rules(store, load_json("interaction_rules.json")["rules"])
+    upsert_substitutes(store, load_json("substitutes.json")["substitutes"])
     upsert_diary(store, load_json("seed_diary.json"))
 
 

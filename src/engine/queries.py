@@ -54,7 +54,8 @@ def _hist(lt: dict, item: str) -> dict:
     if not r:
         return {"co_occurrences": 0, "quiet": None, "exposures": None, "score": 0.0, "rank": None,
                 "confidence": "insufficient data" if lt["insufficient"] else "none"}
-    keys = ("co_occurrences", "quiet", "exposures", "score", "rank", "confidence", "lift", "coverage")
+    keys = ("co_occurrences", "quiet", "exposures", "score", "rank", "confidence", "lift", "coverage",
+            "dose_weighted")
     return {k: r[k] for k in keys}
 
 
@@ -114,8 +115,10 @@ def explain_episode(store: Store, episode_id: str) -> dict:
         g = meals.setdefault(m.id, {"meal_id": m.id, "at": m.at, "label": _meal_label(m),
                                     "meal_type": m.meal_type, "lag_h": lag, "window": W.window_of(lag),
                                     "candidates": {}})
+        x = next((x for x in d.exposures(pid) if x.meal.id == m.id), None)
         c = g["candidates"].setdefault(r["item"], {"item": r["item"], "kind": kind, "via": [],
-                                                    "not_decomposed": kind == "food"})
+                                                    "not_decomposed": kind == "food",
+                                                    "dose": x.dose.get(r["item"], 1.0) if x else 1.0})
         if r["food"] not in c["via"]:
             c["via"].append(r["food"])
 
@@ -133,7 +136,8 @@ def explain_episode(store: Store, episode_id: str) -> dict:
             if conf["heavy"] and cconf in ("high", "medium"):
                 cconf = "low"
             cands.append({**c, "lag_h": g["lag_h"], "window": g["window"], "time_score": ts,
-                          "history": h, "confidence": cconf, "trace_score": round(ts + bonus, 4),
+                          "history": h, "confidence": cconf, "trace_score": round((ts + bonus) * c["dose"], 4),
+                          "dose_tag": W.DOSE_TAG.get(c["dose"], "·"),
                           "path": [g["label"], *c["via"], c["item"]] if c["kind"] == "ingredient"
                           else [g["label"], c["item"]],
                           "meal_id": g["meal_id"]})
@@ -358,7 +362,8 @@ def check_meal(store: Store, meal_id: str, symptom: str | None = None, person: s
 # ---------------------------------------------------------------- 5.3 long-term ranking
 def _public_row(r: dict) -> dict:
     keys = ("rank", "item", "kind", "via", "not_decomposed", "co_occurrences", "quiet", "exposures",
-            "pending", "rate", "coverage", "lift", "neg_factor", "score", "confidence", "discounted_episodes")
+            "pending", "rate", "coverage", "lift", "neg_factor", "score", "confidence", "discounted_episodes",
+            "dose_weighted")
     return {k: r[k] for k in keys if k in r}
 
 

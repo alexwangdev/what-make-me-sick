@@ -11,6 +11,7 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from . import windows as W
 from ..graph.store import Store
 
 
@@ -32,6 +33,7 @@ class Exposure:
     meal: Meal
     person: str
     items: dict  # item name -> list of food names it came through
+    dose: dict = field(default_factory=dict)  # item name -> dose factor (largest via any food)
 
     @property
     def at(self):
@@ -70,6 +72,7 @@ class Diary:
     plans: list
     foods: dict  # food -> [ingredients]
     symptoms: list
+    tiers: dict = field(default_factory=dict)  # (food, ingredient) -> amount tier on HAS_INGREDIENT
     item_kind: dict = field(default_factory=dict)  # item -> "ingredient" | "food"
     cache: dict = field(default_factory=dict)
 
@@ -81,8 +84,8 @@ class Diary:
         self._exposures = {}
         for m in self.meals:
             for pid, ate in m.eaters.items():
-                items = {}
-                for food, _amt in m.foods:
+                items, dose = {}, {}
+                for food, amt in m.foods:
                     if food in (ate.get("skip") or []):
                         continue
                     ings = self.foods.get(food) or []
@@ -90,10 +93,13 @@ class Diary:
                         for i in ings:
                             items.setdefault(i, []).append(food)
                             self.item_kind[i] = "ingredient"
+                            f = W.dose_factor(amt, self.tiers.get((food, i)))
+                            dose[i] = max(dose.get(i, 0.0), f)
                     else:
                         items.setdefault(food, []).append(food)
                         self.item_kind.setdefault(food, "food")
-                self._exposures.setdefault(pid, []).append(Exposure(m, pid, items))
+                        dose[food] = max(dose.get(food, 0.0), W.dose_factor(amt))
+                self._exposures.setdefault(pid, []).append(Exposure(m, pid, items, dose))
         stamps = ([m.at for m in self.meals] + [e.at for e in self.episodes] + [d.at for d in self.doses]
                   + [c["at"] for c in self.confounders])
         self.end = max(stamps) if stamps else datetime.now()
@@ -168,10 +174,15 @@ def load(store: Store) -> Diary:
     persons = {r["id"]: r for r in _run(
         "MATCH (p:Person) RETURN p.id AS id, p.name AS name, p.role AS role, "
         "p.track_menstrual AS track_menstrual ORDER BY p.id")}
-    foods = {}
-    for r in _run("MATCH (f:FoodItem) OPTIONAL MATCH (f)-[:HAS_INGREDIENT]->(i:Ingredient) "
-                       "RETURN f.name AS f, collect(i.name) AS ings"):
+    foods, tiers = {}, {}
+    for r in _run("MATCH (f:FoodItem) OPTIONAL MATCH (f)-[h:HAS_INGREDIENT]->(i:Ingredient) "
+                  "RETURN f.name AS f, collect(i.name) AS ings, "
+                  "collect(CASE WHEN h.amount IS NULL OR h.amount = 'normal' THEN NULL "
+                  "ELSE [i.name, h.amount] END) AS tiers"):
         foods[r["f"]] = sorted(x for x in r["ings"] if x)
+        for t in r["tiers"]:
+            if t:
+                tiers[(r["f"], t[0])] = t[1]
     meals = {}
     for r in _run("MATCH (m:Meal) RETURN m.id AS id, m.at AS at, m.meal_type AS t, m.note AS note, "
                        "m.plan_id AS plan_id, m.plan_stage AS plan_stage"):
@@ -205,7 +216,7 @@ def load(store: Store) -> Diary:
         p["breaks"] = json.loads(p.get("breaks") or "[]")
         plans.append(p)
     symptoms = sorted(r["n"] for r in _run("MATCH (s:Symptom) RETURN s.name AS n"))
-    d = Diary(persons, list(meals.values()), episodes, doses, confs, rules, plans, foods, symptoms)
+    d = Diary(persons, list(meals.values()), episodes, doses, confs, rules, plans, foods, symptoms, tiers)
     if len(_CACHE) > 16:
         _CACHE.clear()
     _CACHE[key] = d

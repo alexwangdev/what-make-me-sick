@@ -135,6 +135,27 @@ def merge_diary(source_path: str) -> str:
 
 
 @mcp.tool()
+def safe_substitutes(ingredient: str, person: Optional[str] = None) -> str:
+    """What to eat instead of a suspect: SUBSTITUTES edges, each swap checked against this person's own
+    safe history, suspect ranking, active elimination plans and interaction rules. Suspects are excluded
+    with the reason; never-eaten swaps are labelled 'no personal history'."""
+    return _j(svc().safe_substitutes(ingredient, person))
+
+
+@mcp.tool()
+def tomorrow_risk(person: Optional[str] = None, day: Optional[str] = None) -> str:
+    """Tomorrow heads-up: today's meals against the person's own suspect ranking, high / medium / low per
+    symptom (dose applied). Symptoms with too little history say so. Not a medical prediction."""
+    return _j(svc().tomorrow_risk(person, day))
+
+
+@mcp.tool()
+def trends(person: Optional[str] = None, symptom: Optional[str] = None) -> str:
+    """Severity over time per symptom, a per-day heatmap, and elimination-plan phases for shading."""
+    return _j(svc().trends(person, symptom))
+
+
+@mcp.tool()
 def run_cypher(cypher: str, params_json: Optional[str] = None) -> str:
     """Run a read-only Cypher query against the diary graph (Person, Meal, FoodItem, Ingredient,
     SymptomEpisode, Symptom, Medication, Confounder, InteractionRule; computed SUSPECT_FOR, CO_SUSPECT,

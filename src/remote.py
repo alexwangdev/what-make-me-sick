@@ -89,6 +89,15 @@ class RemoteService:
         body = self._get("/api/export", raw=True, person=person, fmt=fmt, anonymous="true" if anonymous else None)
         return body if fmt == "pdf" else body.decode("utf-8")
 
+    def safe_substitutes(self, ingredient, person=None):
+        return self._get("/api/substitutes", ingredient=ingredient, person=person)
+
+    def tomorrow_risk(self, person=None, day=None):
+        return self._get("/api/tomorrow", person=person, day=day)
+
+    def trends(self, person=None, symptom=None):
+        return self._get("/api/trends", person=person, symptom=symptom)
+
     def run_cypher(self, cypher, params=None):
         return self._post("/api/cypher", {"cypher": cypher, "params": params or {}})
 

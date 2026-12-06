@@ -25,7 +25,7 @@ h3 { font-size: 1rem; margin: 0 0 .4rem; }
 .brand .mark { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
   background: var(--accent); color: #fff; margin-right: .3rem; }
 nav { display: flex; gap: .2rem; flex-wrap: wrap; flex: 1; }
-nav a { color: var(--muted); padding: .3rem .6rem; border-radius: 6px; font-size: .92rem; }
+nav a { color: var(--muted); padding: .3rem .5rem; border-radius: 6px; font-size: .9rem; white-space: nowrap; }
 nav a.on { color: var(--ink); background: var(--accent-soft); text-decoration: none; }
 .who { display: flex; gap: .5rem; align-items: center; }
 main { max-width: 1100px; margin: 0 auto; padding: 1.2rem 1.2rem 4rem; }
@@ -121,3 +121,53 @@ details.cypher pre, .mono { font-family: var(--mono); font-size: .82rem; }
 details.cypher pre { white-space: pre-wrap; background: var(--bg); padding: .5rem .7rem; border-radius: 6px; margin: .6rem 0 .2rem; }
 textarea.mono { width: 100%; box-sizing: border-box; }
 input.mono { width: 100%; box-sizing: border-box; }
+
+/* v2.1 dose tags */
+.dose { display: inline-block; min-width: 1.2em; text-align: center; font-size: .7rem; font-weight: 700;
+  border-radius: 4px; padding: 0 .25em; vertical-align: 1px; }
+.dose.d-L { background: var(--warn-soft); color: var(--warn); }
+.dose.d-S { background: var(--accent-soft); color: var(--accent); }
+
+/* v2.1 trends */
+svg.trend { width: 100%; height: auto; display: block; }
+svg.trend .grid { stroke: var(--line); }
+svg.trend .ax, svg.trend .phl { fill: var(--muted); font-size: 12px; }
+svg.trend .ph-cutting { fill: var(--accent-soft); }
+svg.trend .ph-reintroducing { fill: var(--warn-soft); }
+.legend { display: flex; flex-wrap: wrap; gap: .8rem; font-size: .85rem; margin-top: .3rem; }
+.legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .3rem; vertical-align: -1px; }
+.hmgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 560px; }
+.hmh { font-size: .75rem; color: var(--muted); text-align: center; }
+.hm { position: relative; aspect-ratio: 1.6; border-radius: 6px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--danger) calc(var(--a) * 100%), var(--card)); }
+.hm.empty { border: 0; background: none; }
+.hm span { position: absolute; top: 3px; left: 5px; font-size: .7rem; color: var(--muted); }
+.hm b { position: absolute; bottom: 3px; right: 6px; font-size: .8rem; color: var(--ink); }
+
+/* v2.1 tomorrow card + substitutes */
+.card.tomorrow { border-left: 4px solid var(--accent); }
+.card.tomorrow table td { border: 0; padding: .25rem .3rem; }
+.badge.b-insufficient { opacity: .8; }
+ul.subs { list-style: none; padding: 0; margin: .3rem 0; }
+ul.subs li { padding: .35rem .5rem; border-radius: 6px; margin-bottom: .25rem; }
+ul.subs li.rec { background: var(--accent-soft); }
+ul.subs li.oth { background: var(--bg); }
+ul.subs li.exc { color: var(--muted); background: var(--bg); text-decoration: none; opacity: .85; }
+ul.subs li.exc b { text-decoration: line-through; }
+.linkbtn { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0 .2rem; font: inherit; text-decoration: underline; }
+
+/* v2.1: camera scanning and photo drafts */
+.infobox { background: var(--accent-soft); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; }
+.card.confirm { border-left: 3px solid var(--accent); margin: .5rem 0; }
+.viewfinder { position: relative; max-width: 420px; margin: .5rem 0; border-radius: 10px; overflow: hidden; background: #000; }
+.viewfinder video { width: 100%; display: block; }
+.viewfinder .aim { position: absolute; left: 12%; right: 12%; top: 40%; height: 20%; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+.photo-draft { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 1rem; align-items: start; }
+.photo-draft img { width: 100%; border-radius: 8px; }
+.draft-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .35rem 0; }
+.draft-row .f-name { min-width: 160px; }
+.draft-row .f-ings { flex: 1; min-width: 180px; }
+.stepper { display: inline-flex; align-items: center; gap: .3rem; }
+.stepper b { min-width: 3.6rem; text-align: center; font-weight: 600; }
+.tag { font-size: .75rem; padding: .05rem .4rem; border-radius: 999px; background: var(--line); }
+@media (max-width: 600px) { .photo-draft { grid-template-columns: 1fr; } }

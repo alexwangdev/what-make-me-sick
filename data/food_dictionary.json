@@ -1,81 +1,341 @@
 {
   "_note": "Seed food dictionary: common foods decomposed to ingredient level. Foods missing here trace at food level and are labelled 'ingredients not decomposed'.",
   "foods": {
-    "toast": ["wheat"],
-    "buttered toast": ["wheat", "yeast", "milk"],
-    "jam toast": ["wheat", "strawberry", "sugar"],
-    "peanut butter toast": ["wheat", "peanut"],
-    "avocado toast": ["wheat", "avocado"],
-    "bagel": ["wheat"],
-    "black coffee": ["caffeine"],
-    "latte": ["milk", "caffeine"],
-    "green tea": ["caffeine"],
-    "cola": ["caffeine", "sugar"],
-    "orange juice": ["orange"],
-    "lemon water": ["lemon"],
-    "chocolate milk": ["milk", "cocoa", "sugar"],
-    "oatmeal": ["oats"],
-    "granola": ["oats", "honey", "sugar"],
-    "yogurt": ["milk"],
-    "milk": ["milk"],
-    "ice cream": ["milk", "sugar"],
-    "cheddar": ["milk", "aged cheese"],
-    "mac and cheese": ["wheat", "milk", "aged cheese"],
-    "cheese pizza": ["wheat", "milk", "tomato"],
-    "pancakes": ["wheat", "egg", "milk", "sugar"],
-    "maple syrup": ["sugar"],
-    "scrambled eggs": ["egg"],
-    "fried egg": ["egg"],
-    "banana": ["banana"],
-    "apple": ["apple"],
-    "grapefruit": ["grapefruit"],
-    "fruit bowl": ["strawberry", "banana", "orange"],
-    "dark chocolate": ["cocoa", "sugar"],
-    "steamed rice": ["rice"],
-    "rice porridge": ["rice"],
-    "shrimp fried rice": ["rice", "shrimp", "egg", "soy", "onion"],
-    "shrimp dumplings": ["shrimp", "wheat", "pork", "cabbage"],
-    "shrimp tempura": ["shrimp", "wheat", "egg"],
-    "shrimp paste": ["shrimp"],
-    "prawn crackers": ["tapioca", "shrimp", "palm oil"],
-    "steamed fish": ["fish", "ginger"],
-    "grilled salmon": ["fish"],
-    "fish fingers": ["fish", "wheat"],
-    "sushi roll": ["rice", "fish", "seaweed", "vinegar"],
-    "miso soup": ["soy", "seaweed"],
-    "tofu": ["soy"],
-    "mapo tofu": ["soy", "chili", "pork", "garlic"],
-    "kung pao chicken": ["chicken", "peanut", "chili"],
-    "chicken curry": ["chicken", "chili", "coconut", "onion", "garlic"],
-    "chicken soup": ["chicken", "carrot", "onion"],
-    "chicken sandwich": ["wheat", "chicken", "lettuce"],
-    "grilled pork": ["pork", "soy", "garlic"],
-    "salami": ["pork", "cured meat"],
-    "beef stir-fry": ["beef", "soy", "garlic", "broccoli"],
-    "spicy beef noodle soup": ["wheat", "beef", "onion", "chili"],
-    "spaghetti bolognese": ["wheat", "beef", "tomato", "onion"],
-    "pasta pomodoro": ["wheat", "tomato", "garlic", "olive oil"],
-    "udon": ["wheat", "soy", "onion"],
-    "ramen": ["wheat", "pork", "egg", "soy"],
-    "noodles": ["wheat"],
-    "beef tripe": ["beef tripe"],
-    "lamb slices": ["lamb"],
-    "napa cabbage": ["cabbage"],
-    "glass noodles": ["mung bean"],
-    "chili oil": ["chili", "sesame"],
-    "beer": ["alcohol", "barley"],
-    "red wine": ["alcohol"],
-    "bok choy stir-fry": ["bok choy", "garlic"],
-    "stir-fried cabbage": ["cabbage", "garlic"],
-    "tomato egg stir-fry": ["tomato", "egg"],
-    "broccoli": ["broccoli"],
-    "spinach salad": ["spinach", "olive oil"],
-    "kale salad": ["spinach", "lemon", "olive oil"],
-    "house salad": ["lettuce", "cucumber", "olive oil"],
-    "cucumber salad": ["cucumber", "vinegar", "garlic"],
-    "carrot sticks": ["carrot"],
-    "potato wedges": ["potato"],
-    "corn on the cob": ["corn"],
-    "mushroom soup": ["mushroom", "milk", "onion"]
+    "toast": [
+      "wheat"
+    ],
+    "buttered toast": [
+      "wheat",
+      "yeast",
+      "milk"
+    ],
+    "jam toast": [
+      "wheat",
+      "strawberry",
+      "sugar"
+    ],
+    "peanut butter toast": [
+      "wheat",
+      "peanut"
+    ],
+    "avocado toast": [
+      "wheat",
+      "avocado"
+    ],
+    "bagel": [
+      "wheat"
+    ],
+    "black coffee": [
+      "caffeine"
+    ],
+    "latte": [
+      "milk",
+      "caffeine"
+    ],
+    "green tea": [
+      "caffeine"
+    ],
+    "cola": [
+      "caffeine",
+      "sugar"
+    ],
+    "orange juice": [
+      "orange"
+    ],
+    "lemon water": [
+      "lemon"
+    ],
+    "chocolate milk": [
+      "milk",
+      "cocoa",
+      "sugar"
+    ],
+    "oatmeal": [
+      "oats"
+    ],
+    "granola": [
+      "oats",
+      "honey",
+      "sugar"
+    ],
+    "yogurt": [
+      "milk"
+    ],
+    "milk": [
+      "milk"
+    ],
+    "ice cream": [
+      "milk",
+      "sugar"
+    ],
+    "cheddar": [
+      "milk",
+      "aged cheese"
+    ],
+    "mac and cheese": [
+      "wheat",
+      "milk",
+      "aged cheese"
+    ],
+    "cheese pizza": [
+      "wheat",
+      "milk",
+      "tomato"
+    ],
+    "pancakes": [
+      "wheat",
+      "egg",
+      "milk",
+      "sugar"
+    ],
+    "maple syrup": [
+      "sugar"
+    ],
+    "scrambled eggs": [
+      "egg"
+    ],
+    "fried egg": [
+      "egg"
+    ],
+    "banana": [
+      "banana"
+    ],
+    "apple": [
+      "apple"
+    ],
+    "grapefruit": [
+      "grapefruit"
+    ],
+    "fruit bowl": [
+      "strawberry",
+      "banana",
+      "orange"
+    ],
+    "dark chocolate": [
+      "cocoa",
+      "sugar"
+    ],
+    "steamed rice": [
+      "rice"
+    ],
+    "rice porridge": [
+      "rice"
+    ],
+    "shrimp fried rice": [
+      "rice",
+      "shrimp",
+      "egg",
+      "soy",
+      "onion"
+    ],
+    "shrimp dumplings": [
+      "shrimp",
+      "wheat",
+      "pork",
+      "cabbage"
+    ],
+    "shrimp tempura": [
+      "shrimp",
+      "wheat",
+      "egg"
+    ],
+    "shrimp paste": [
+      "shrimp"
+    ],
+    "prawn crackers": [
+      "tapioca",
+      "shrimp",
+      "palm oil"
+    ],
+    "steamed fish": [
+      "fish",
+      "ginger"
+    ],
+    "grilled salmon": [
+      "fish"
+    ],
+    "fish fingers": [
+      "fish",
+      "wheat"
+    ],
+    "sushi roll": [
+      "rice",
+      "fish",
+      "seaweed",
+      "vinegar"
+    ],
+    "miso soup": [
+      "soy",
+      "seaweed"
+    ],
+    "tofu": [
+      "soy"
+    ],
+    "mapo tofu": [
+      "soy",
+      "chili",
+      "pork",
+      "garlic"
+    ],
+    "kung pao chicken": [
+      "chicken",
+      "peanut",
+      "chili"
+    ],
+    "chicken curry": [
+      "chicken",
+      "chili",
+      "coconut",
+      "onion",
+      "garlic"
+    ],
+    "chicken soup": [
+      "chicken",
+      "carrot",
+      "onion"
+    ],
+    "chicken sandwich": [
+      "wheat",
+      "chicken",
+      "lettuce"
+    ],
+    "grilled pork": [
+      "pork",
+      "soy",
+      "garlic"
+    ],
+    "salami": [
+      "pork",
+      "cured meat"
+    ],
+    "beef stir-fry": [
+      "beef",
+      "soy",
+      "garlic",
+      "broccoli"
+    ],
+    "spicy beef noodle soup": [
+      "wheat",
+      "beef",
+      "onion",
+      "chili"
+    ],
+    "spaghetti bolognese": [
+      "wheat",
+      "beef",
+      "tomato",
+      "onion"
+    ],
+    "pasta pomodoro": [
+      "wheat",
+      "tomato",
+      "garlic",
+      "olive oil"
+    ],
+    "udon": [
+      "wheat",
+      "soy",
+      "onion"
+    ],
+    "ramen": [
+      "wheat",
+      "pork",
+      "egg",
+      "soy"
+    ],
+    "noodles": [
+      "wheat"
+    ],
+    "beef tripe": [
+      "beef tripe"
+    ],
+    "lamb slices": [
+      "lamb"
+    ],
+    "napa cabbage": [
+      "cabbage"
+    ],
+    "glass noodles": [
+      "mung bean"
+    ],
+    "chili oil": [
+      "chili",
+      "sesame"
+    ],
+    "beer": [
+      "alcohol",
+      "barley"
+    ],
+    "red wine": [
+      "alcohol"
+    ],
+    "bok choy stir-fry": [
+      "bok choy",
+      "garlic"
+    ],
+    "stir-fried cabbage": [
+      "cabbage",
+      "garlic"
+    ],
+    "tomato egg stir-fry": [
+      "tomato",
+      "egg"
+    ],
+    "broccoli": [
+      "broccoli"
+    ],
+    "spinach salad": [
+      "spinach",
+      "olive oil"
+    ],
+    "kale salad": [
+      "spinach",
+      "lemon",
+      "olive oil"
+    ],
+    "house salad": [
+      "lettuce",
+      "cucumber",
+      "olive oil"
+    ],
+    "cucumber salad": [
+      "cucumber",
+      "vinegar",
+      "garlic"
+    ],
+    "carrot sticks": [
+      "carrot"
+    ],
+    "potato wedges": [
+      "potato"
+    ],
+    "corn on the cob": [
+      "corn"
+    ],
+    "mushroom soup": [
+      "mushroom",
+      "milk",
+      "onion"
+    ],
+    "cucumber roll": [
+      "cucumber",
+      "rice",
+      "seaweed",
+      "vinegar"
+    ]
+  },
+  "tiers": {
+    "_note": "HAS_INGREDIENT amount tier: how much of an ingredient one normal serving of the food carries. Used by dose-response scoring when the meal amount is normal.",
+    "chili oil": {
+      "chili": "small",
+      "sesame": "small"
+    },
+    "jam toast": {
+      "strawberry": "small",
+      "sugar": "small"
+    },
+    "miso soup": {
+      "soy": "small"
+    }
   }
 }

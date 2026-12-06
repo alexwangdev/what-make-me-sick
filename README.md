@@ -2,6 +2,8 @@
 
 **A backward-tracing food and symptom diary: when you already feel sick, it walks a Relate graph back through the last 72 hours and names the suspect ingredient, with the evidence.**
 
+**Try it in your browser, no install:** [`web/wasm/`](web/wasm/) runs Relate compiled to WebAssembly on the seed diary — trace an episode, ask whether a meal was the culprit, see the suspect ranking. Serve the `web/` folder from any static host (locally: `python -m http.server 8010 --directory web`, then open <http://127.0.0.1:8010/wasm/>). No backend, nothing uploaded.
+
 > **Not a diagnosis.** Results are correlation suspects with evidence, never causes. Correlation is not causation. Severe or recurring symptoms need a clinician.
 
 | "Was Tuesday's hotpot the culprit?" | One rash, traced backward |
@@ -43,7 +45,7 @@ The answer is never a bare score: every suspect shows how often it came before a
     - **Shipped default:** `mysick.rl`, because one file is what you hand to a doctor or merge with a partner.
     - **Directory stores are fully supported:** `build`, export, adopt and every interface work on them. A read-only reader reopens its snapshot (about 50 ms) before each answer, so it sees the writer's latest commits (`tests/test_graph_native.py`).
     - **Agents connect in this order:** open the diary writable, else read-only (directory layout), else route the call through the running UI's local API on `127.0.0.1`.
-- **What the graph models:** 12 node types and 14 edge types (spec §3). Dashed edges are computed. They are rebuilt after every write, can be deleted in bulk, and always derive from the raw diary edges.
+- **What the graph models:** 12 node types and 15 edge types (spec §3, plus v2.1's `SUBSTITUTES`). Dashed edges are computed. They are rebuilt after every write, can be deleted in bulk, and always derive from the raw diary edges.
 
 ```mermaid
 flowchart LR
@@ -58,6 +60,7 @@ flowchart LR
   EP[EliminationPlan] -->|TARGETS| I
   D[Digest] -->|SUMMARIZES| I
   R[InteractionRule]
+  I -->|SUBSTITUTES note| I2[Ingredient]
   I -.->|SUSPECT_FOR lag, window, score, rank| E
   I -.->|CO_SUSPECT rank, confidence| S
   S -.->|CO_OCCURS count| S
@@ -74,6 +77,8 @@ flowchart LR
 | Drug–food interactions (`interaction_check`) | `InteractionRule` ingredients ⨝ `Person-ATE->…->Ingredient` ⨝ `Person-TOOK->Medication` inside the rule's window |
 | Elimination compliance (`elimination_check`) | intake confirmed through `HAS_INGREDIENT`, never self-report |
 | Trace subgraph view | persisted `SUSPECT_FOR` edges into the episode |
+| What could I eat instead? (`safe_substitutes`) | `Ingredient-SUBSTITUTES->Ingredient`, then each swap through the same `safe_history` traversal |
+| Severity over time (`trends`) | `Person-EXPERIENCED->SymptomEpisode-OF_TYPE->Symptom`, aggregated on render |
 
 Scoring (time windows, quiet exposures, lift, confidence) then runs in Python over those rows. The read-only **Cypher console** (`#/cypher`, `src.cli cypher "…"`, MCP tool `run_cypher`, `POST /api/cypher`) refuses write clauses and has six example queries.
 
@@ -85,6 +90,26 @@ MATCH (p)-[:ATE]->(m:Meal)-[:INCLUDES]->(f:FoodItem)-[:HAS_INGREDIENT*0..1]->(i)
 WHERE m.at <= e.started_at AND m.at >= e.started_at - duration({hours: 72})
 RETURN m.id AS meal, f.name AS food, i.name AS item, labels(i)[0] AS label,
        duration.inSeconds(m.at, e.started_at).seconds AS lag_s
+```
+
+## New in v2.1
+
+All of these are computed from one person's own diary, never pooled across people, and nothing forecast or charted is stored.
+
+- **Zero-install browser demo** (`web/wasm/`). The official `@relate/relate-wasm` 1.5.0 build (Apache-2.0, vendored unmodified in `web/wasm/relate/`) runs in the tab with an in-memory graph. The page loads the bundled seed diary and runs three read-only flows: the single-episode trace (5.1), the meal verdict (5.2) and the long-term ranking (5.3). It uses the same Cypher as the local app; `TRACE_QUERY` is byte-identical. The scoring arithmetic is a line-for-line JS port (`web/wasm/engine.js`). `tests/test_wasm_demo.py` runs those exact files in Node and requires every episode trace, meal verdict and ranking on the seed to match the Python engine. You can drop in your own diary; it is read in the tab, never uploaded, and a reload discards it. If WebAssembly cannot start, the page falls back to precomputed seed answers plus local run instructions.
+  - **Why a snapshot, not the `.rl` file:** Relate's WebAssembly build keeps its graph in memory or in OPFS (a catalog plus 64 slot files) and has no way to open a `.rl` container. So the page reads a JSON snapshot of the same raw graph: *Share → Snapshot for the browser demo*, or `python -m src.cli export_snapshot mysick.snapshot.json`. Dropping a `.rl` file explains this and reads nothing. Computed edges are left out of the snapshot and re-derived in the browser.
+  - After changing the seed, rebuild the page's data with `python -m src.cli build_wasm_assets` (a test fails if the bundled snapshot drifts).
+- **Portion sizes count (dose-response).** A meal item can be `taste`, `small`, `normal` or `large` (×0.5 / 0.5 / 1.0 / 1.5). A large portion before a rash strengthens the hit; a large portion with no problem clears the item more than a taste does. Raw counts stay on screen beside the dose-weighted ones, and **confidence still uses raw counts**, so a big portion can't manufacture confidence. Trace rows carry an `S` / `L` tag.
+- **Tomorrow card.** The timeline opens with a per-symptom heads-up for the day's meals: *high* when a high-confidence top-3 suspect was eaten at a normal or large portion, *medium* for other medium+ top-5 suspects (or a small portion of a high one), otherwise low. Symptoms with fewer than 3 episodes say "not enough history to forecast". Labelled "From your own diary history — not a medical prediction."
+- **What instead?** `SUBSTITUTES` edges (`data/substitutes.json`, or add your own) suggest swaps for a suspect, and each swap is checked against your own history before it is shown: *clean history* (recommended), *no personal history*, *mixed history*, *too little history*, or excluded as *also a suspect* / *breaks a plan or interacts*. Shrimp → chicken is excluded for Sam because chicken is their #2 bloating suspect; fish is recommended.
+- **Trends.** A severity curve per symptom and a calendar heatmap (`#/trends`), with elimination-plan phases shaded. The doctor export now carries the top symptom's curve, still on one page and generated offline.
+- **Camera barcode scanning.** *Log → Scan → Scan with camera* uses the browser's built-in `BarcodeDetector`, so decoding happens on the device and works offline. A confirm card shows the product and ingredients first; *Cancel* writes nothing. Unknown codes ask for a name and log at food level, with no product record. Where the browser lacks `BarcodeDetector` (e.g. desktop Windows Chrome), it says so and typed / USB-scanner entry keeps working.
+- **Log by photo.** *Log → Photo* turns a meal photo into an **editable draft** with portion steppers; it is saved only when you press *Save*, and the image is never written to the diary. With no vision key (the default) nothing is sent anywhere and you fill the draft in by hand. To get suggestions, `pip install anthropic` and set `ANTHROPIC_API_KEY` (or sign in with `ant auth login` and set `MYSICK_VISION=1`). The photo alone is then sent once to the Claude API (`claude-opus-5-5`, with server-side refusal fallbacks), behind a one-time privacy notice. `MYSICK_VISION=off` disables it.
+
+```powershell
+.venv\Scripts\python -m src.cli safe_substitutes shrimp --person Sam
+.venv\Scripts\python -m src.cli tomorrow_risk --person Sam --day 2026-11-29
+.venv\Scripts\python -m src.cli trends --person Sam --symptom rash
 ```
 
 ## Setup and run
@@ -212,7 +237,7 @@ Each command name matches an MCP tool name. Output is JSON. (PowerShell paths sh
 
 The repo ships an [`.mcp.json`](.mcp.json), so Claude Code and other MCP clients opened in this folder pick the server up automatically.
 
-The server exposes these tools: `explain_episode`, `check_meal`, `top_suspects`, `elimination_check`, `safe_history`, `household_compare`, `interaction_check`, `forward_check`, `cross_symptom`, plus `plan_status`, `weekly_digest`, `doctor_export`, `merge_diary` and `run_cypher` (read-only). They run on the same query layer as the UI. Every answer carries the Cypher it ran, so an agent can cite it or re-run it.
+The server exposes these tools: `explain_episode`, `check_meal`, `top_suspects`, `elimination_check`, `safe_history`, `household_compare`, `interaction_check`, `forward_check`, `cross_symptom`, plus `plan_status`, `weekly_digest`, `doctor_export`, `merge_diary`, `run_cypher` (read-only), and v2.1's `safe_substitutes`, `tomorrow_risk` and `trends`. They run on the same query layer as the UI. Every answer carries the Cypher it ran, so an agent can cite it or re-run it.
 
 relate-db locks a `.rl` file exclusively while a writer has it open. If the web UI is already running, the MCP server and the CLI fall back in this order:
 
@@ -225,6 +250,7 @@ If nothing answers there, the error says which of these to fix.
 
 - **Windows:** immediate (0–4 h, weight 1.0), main (4–24 h, weight 0.8) and delayed (24–72 h, weight 0.5), capped at 72 h. Each symptom prefers some windows (in `src/engine/windows.py`). Rash, bloating and stomach pain prefer 0–24 h, reflux prefers 0–4 h, and headache uses the full 0–72 h.
 - **Single trace:** time score = base weight × (1 − lag/72 × 0.3). Candidates are grouped by meal. Long-term history only breaks ties and orders meals. Medications, confounders and interaction pairs appear in three separate panels and are never ranked as food.
+- **Portions:** each exposure is weighted by its portion (taste/small ×0.5, normal ×1.0, large ×1.5) from `INCLUDES.amount`, or from a food's own `HAS_INGREDIENT.amount` (e.g. the soy in miso soup is small). The trace score is multiplied by it; the long-term rate and negative-evidence factor use dose-weighted counts. Confidence uses raw counts.
 - **Long-term score** (per person, per symptom) = (co-occurrence rate × 0.4 + coverage × 0.3 + normalized lift × 0.3) × negative-evidence factor (1 − 0.15 per quiet exposure, floor 0.2).
   - If an episode follows a high-intensity confounder of a kind known for that symptom, it counts at 0.7 weight.
   - A meal whose 72 h follow-up window is still open is "pending". Pending meals are not counted as quiet.
@@ -241,7 +267,7 @@ If nothing answers there, the error says which of these to fix.
 
 ## Sharing
 
-- **Export:** download `mysick.rl` from *Export & share*, or run `src.cli export_diary out.rl`. You get one file holding the whole diary.
+- **Export:** download `mysick.rl` from *Share*, or run `src.cli export_diary out.rl`. You get one file holding the whole diary.
 - **Import:** an imported file opens **read-only** until you choose *Adopt*. The previous diary is kept as `mysick.rl.bak`.
 - **Merge:** persons, symptoms, ingredients and foods deduplicate by name, and both diaries' meals and episodes are kept.
   - If a meal has the same timestamp and person but different contents, it is reported as a conflict. It is not overwritten.
@@ -252,14 +278,15 @@ If nothing answers there, the error says which of these to fix.
 
 ```
 data/          seed diary (+ build_seed.py), food dictionary, interaction rules, barcode product table
-src/graph/     schema (12 node / 14 edge types), Store (relate-db on one worker thread, Cypher provenance log), idempotent import
-src/engine/    windows, diary snapshot, scoring & confidence, interactions, the 9 queries + read-only Cypher console, computed edges, logging
-src/planner/   elimination planner, weekly digest, doctor export, share / merge
+src/graph/     schema (12 node / 15 edge types), Store (relate-db on one worker thread, Cypher provenance log), idempotent import
+src/engine/    windows & portions, diary snapshot, scoring & confidence, interactions, the 9 queries + read-only Cypher console, computed edges, logging, substitutes & tomorrow forecast (advice.py), photo drafts (photo.py)
+src/planner/   elimination planner, weekly digest, trends & charts, doctor export, share / merge, browser snapshot
 src/api/       FastAPI app (serves web/)
 src/mcp/       MCP server
 src/cli.py     CLI mirroring the MCP tool names
 web/           single-page UI (vanilla JS, no build step)
-tests/         acceptance tests (spec §9), interface tests, graph-vs-snapshot agreement tests
+web/wasm/      zero-install browser demo: Relate WASM (vendored), engine.js port, seed snapshot, static fallback
+tests/         acceptance tests (spec §9 and v2.1 §13), interface tests, graph-vs-snapshot agreement tests, WASM-vs-Python parity (needs Node)
 docs/          README screenshots
 .github/       CI: pytest on Python 3.11-3.13
 ```
@@ -269,6 +296,7 @@ docs/          README screenshots
 - The spec asks for about 12 seed episodes. The diary has 16, because cross-symptom gating needs at least 3 stomach-pain episodes and the household split needs Lily's rash.
 - The spec says chili has "0 co-occurrences" for rash. Chili was in the hotpot that preceded the rash, so it honestly has 1, along with 4 quiet exposures. It still ranks far outside the top 5 (#26).
 - Voice input uses the browser's speech recognition, which may need a network connection depending on the browser. Typed text and the rule-based parser always work offline.
-- Barcode scanning resolves against the bundled `data/products.json`. Type the code or use a USB scanner. Camera scanning is not included.
+- Barcode scanning resolves against the bundled `data/products.json`; there is no online product lookup. Camera scanning needs a browser with `BarcodeDetector`.
+- v2.1 seed changes: Sam's 19 Nov lunch is a cucumber roll (was a sushi roll), so fish has a clean rash history for the substitute demo, and some portions are set (small shrimp fried rice on 17 Nov, large shrimp dumplings on 19 Nov). Every v2.0 pattern above still holds. Milk stays at normal portions: making one bloating meal large dropped milk to #2, so test 22 adds its large quiet latte on a copy of the diary instead.
 - `safe_history` is a graph traversal that matches a name as a food *or* as an ingredient. So "milk" also counts the milk inside a latte. An earlier snapshot-only version missed those, and `tests/test_graph_native.py` now guards this.
-- Not built: accounts, cloud sync, community features, photo food recognition.
+- Not built: accounts, cloud sync, community features. Photo recognition is optional and off without a key.

@@ -4,8 +4,27 @@
     {
       "name": "web",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-m", "src.api", "--port", "8000"],
+      "runtimeArgs": [
+        "-m",
+        "src.api",
+        "--port",
+        "8000"
+      ],
       "port": 8000
+    },
+    {
+      "name": "wasm-static",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8010",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "web"
+      ],
+      "port": 8010
     }
   ]
 }

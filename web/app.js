@@ -26,6 +26,9 @@ const prov = (...results) => {
       <a href="#/cypher" onclick='sessionStorage.setItem("cypher", ${esc(JSON.stringify(q.cypher))}); sessionStorage.setItem("cypherParams", ${esc(JSON.stringify(JSON.stringify(q.params)))})'>open in console</a></div>`).join("")}
     <div class="small muted">Scores are then computed over these rows (windows, quiet exposures, lift, confounder discount) — see README › Scoring.</div></details>`;
 };
+const doseTag = (t) => (t && t !== "·" ? `<span class="dose d-${t}" title="${t === "L" ? "large portion ×1.5" : "small portion / taste ×0.5"}">${t}</span>` : "");
+const doseLine = (dw, raw) => (dw && (dw.co_occurrences !== raw.co_occurrences || dw.quiet !== raw.quiet)
+  ? `<div class="small muted" title="each exposure weighted by portion: small 0.5, normal 1, large 1.5">dose-weighted: ${dw.co_occurrences} / ${dw.quiet}</div>` : "");
 const personName = (id) => (state.status?.persons.find((p) => p.id === id)?.name) || id;
 const curPerson = () => state.person || state.status?.persons.find((p) => p.role === "primary")?.id;
 
@@ -62,7 +65,7 @@ $("#sick").addEventListener("click", () => { location.hash = "#/log/sick"; });
 const routes = {
   timeline: pTimeline, log: pLog, trace: pTrace, meal: pMeal, ranking: pRanking, household: pHousehold,
   check: pCheck, planner: pPlanner, digest: pDigest, share: pShare, graph: pGraph, history: pHistory,
-  cypher: pCypher,
+  cypher: pCypher, trends: pTrends,
 };
 async function route() {
   const [, name = "timeline", ...rest] = (location.hash || "#/timeline").split("/");
@@ -79,9 +82,11 @@ async function pTimeline() {
   const t = await api(`/api/timeline?${qs({ person: showAll ? "" : curPerson() })}`);
   const kinds = JSON.parse(localStorage.getItem("tl-kinds") || '{"meal":1,"episode":1,"medication":1,"confounder":0}');
   const icon = { meal: "🍽", episode: "⚠", medication: "💊", confounder: "◦" };
+  const fc = await api(`/api/tomorrow?${qs({ person: curPerson() })}`).catch(() => null);
   view.innerHTML = `
     <h1>Diary timeline</h1>
     <p class="muted">Tap a meal to ask "was this the culprit?", tap an episode to trace it backward.</p>
+    ${fc ? tomorrowCard(fc) : ""}
     <div class="filters">
       <label><input type="checkbox" id="tl-all" ${showAll ? "checked" : ""}> whole household</label>
       ${["meal", "episode", "medication", "confounder"].map((k) => `<label><input type="checkbox" data-k="${k}" ${kinds[k] ? "checked" : ""}> ${k}s</label>`).join("")}
@@ -93,6 +98,31 @@ async function pTimeline() {
   $("#tl-all").onchange = (e) => { localStorage.setItem("tl-all", e.target.checked ? "1" : "0"); route(); };
   view.querySelectorAll("[data-k]").forEach((c) => (c.onchange = () => { kinds[c.dataset.k] = c.checked ? 1 : 0; localStorage.setItem("tl-kinds", JSON.stringify(kinds)); route(); }));
 }
+// ------------------------------------------------------------------ v2.1: Tomorrow card + What instead?
+function tomorrowCard(fc) {
+  const chip = (r) => r.level ? `<span class="badge b-${r.level}">${r.level}</span>` : `<span class="badge b-insufficient">not enough history</span>`;
+  return `<div class="card tomorrow"><div class="row" style="justify-content:space-between">
+      <h3>Tomorrow, for ${esc(fc.person_name)}</h3><span class="small muted">based on what you ate ${fmtD(fc.day + "T12:00")}</span></div>
+    ${fc.symptoms.length ? `<table>${fc.symptoms.map((r) => `<tr><td style="width:9rem"><b>${esc(r.symptom)}</b></td><td style="width:9rem">${chip(r)}</td>
+      <td class="small">${r.item ? `<a href="#/history/${encodeURIComponent(r.item)}">${esc(r.detail)}</a>` : `<span class="muted">${esc(r.detail)}</span>`}</td></tr>`).join("")}</table>`
+      : `<p class="muted small">No symptom history yet — nothing to forecast.</p>`}
+    ${fc.interactions.length ? `<div class="warnbox small">Live interaction today: ${fc.interactions.map((i) => `<b>${esc(i.ingredient)} + ${esc(i.medication)}</b> ${badge(i.severity)}`).join(", ")} — ${esc("check the rule note, consider telling your doctor")}</div>` : ""}
+    <div class="small muted" style="margin-top:.4rem">${esc(fc.note)}</div></div>`;
+}
+
+function substitutesHtml(s) {
+  const li = (r, cls) => `<li class="${cls}"><b>${esc(r.substitute)}</b> <span class="small muted">${esc(r.note || "")}</span><br>
+    <span class="small">${esc(r.class)} — ${esc(r.reason)}${r.eaten ? ` · eaten ${r.eaten}×, ${r.before_target} before ${esc(r.targets.join(" / "))}` : ""}</span></li>`;
+  if (!s.recommended.length && !s.other.length && !s.excluded.length) return `<p class="muted small">No swap ideas for ${esc(s.ingredient)} in the graph yet.</p>`;
+  return `<ul class="subs">${s.recommended.map((r) => li(r, "rec")).join("")}${s.other.map((r) => li(r, "oth")).join("")}${s.excluded.map((r) => li(r, "exc")).join("")}</ul>
+    <div class="small muted">Checked against ${esc(s.person_name)}'s own history for ${esc(s.checked_against.join(", "))}. ${esc(s.note)}</div>`;
+}
+
+async function whatInstead(ingredient) {
+  const s = await api(`/api/substitutes?${qs({ ingredient, person: curPerson() })}`);
+  dialog(`<h2>What instead of ${esc(ingredient)}?</h2>${substitutesHtml(s)}${prov(s)}`);
+}
+
 function entryHtml(e, icon, showAll) {
   const who = showAll || e.people.length > 1 ? `<span class="who-tag">${esc(e.people.join(", "))}</span>` : "";
   if (e.type === "meal")
@@ -125,6 +155,7 @@ async function pTrace(id) {
       ${t.confounder_heavy ? `<div class="warnbox">This episode is <b>confounder-heavy</b> (${esc(t.panels.confounders.discount_kinds.join(", "))}). Food suspects are capped at low confidence.</div>` : ""}
       ${t.symptom_data.insufficient ? `<div class="warnbox">${esc(t.symptom_data.label)} (${t.symptom_data.episodes} ${esc(e.symptom)} episode(s)).</div>` : ""}
       <div class="row small" style="margin-top:.5rem"><a href="#/graph/${e.id}">View trace subgraph →</a></div>
+      ${top && top.strong && !t.confounder_heavy ? `<div class="instead"><h3 style="margin:.8rem 0 .3rem">What instead?</h3><div id="instead"><span class="muted small">Checking swaps against your history…</span></div></div>` : ""}
     </div>
     <h2>Candidates, grouped by meal</h2>
     ${t.meals.map((g, i) => `
@@ -133,7 +164,7 @@ async function pTrace(id) {
         <span class="muted small">${fmtDT(g.at)} · ${g.lag_h} h before · ${esc(g.window)} window</span></div>
         <table><tr><th>ingredient</th><th>via</th><th class="num">lag</th><th>window</th><th class="num">co-occ.</th><th class="num">quiet</th><th>confidence</th></tr>
         ${g.candidates.slice(0, 8).map((c) => `<tr>
-          <td><a href="#/history/${encodeURIComponent(c.item)}">${esc(c.item)}</a>${c.not_decomposed ? ` <span class="chip warn">ingredients not decomposed</span>` : ""}</td>
+          <td><a href="#/history/${encodeURIComponent(c.item)}">${esc(c.item)}</a> ${doseTag(c.dose_tag)}${c.not_decomposed ? ` <span class="chip warn">ingredients not decomposed</span>` : ""}</td>
           <td class="small muted">${esc(c.via.join(", "))}</td><td class="num">${c.lag_h} h</td><td>${esc(c.window)}</td>
           <td class="num">${c.history.co_occurrences ?? 0}</td><td class="num">${c.history.quiet ?? "–"}</td><td>${badge(c.confidence)}</td></tr>`).join("")}
         </table>${g.candidates.length > 8 ? `<div class="small muted">+ ${g.candidates.length - 8} more</div>` : ""}
@@ -148,6 +179,7 @@ async function pTrace(id) {
         <ul>${t.panels.interactions.items.map((x) => `<li><b>${esc(x.ingredient)} + ${esc(x.medication)}</b> ${badge(x.severity)}<br><span class="small">${esc(x.note)}</span></li>`).join("") || "<li class='muted'>none live</li>"}</ul></div>
     </div>
     ${prov(t)}${disclaimer()}`;
+  if ($("#instead")) api(`/api/substitutes?${qs({ ingredient: top.item, person: e.person })}`).then((s) => { $("#instead").innerHTML = substitutesHtml(s); }).catch(() => { $("#instead").innerHTML = ""; });
 }
 
 // ------------------------------------------------------------------ meal verdict (5.2)
@@ -196,9 +228,9 @@ async function pRanking() {
         <div class="small">${g.episode_ids.map((id) => `<a href="#/trace/${id}">trace episode →</a>`).join(" · ")}</div>`
       : `<table><tr><th>#</th><th>suspect</th><th>score</th><th class="num">co-occ.</th><th class="num">quiet</th><th class="num">lift</th><th>confidence</th></tr>
         ${g.suspects.map((s, i) => `<tr class="${i === 0 ? "top1" : ""}"><td>${s.rank}</td>
-          <td><a href="#/history/${encodeURIComponent(s.item)}" title="safe history">${esc(s.item)}</a>${s.co_suspect_flag ? ` <span class="chip warn" title="also a suspect for another symptom">×2</span>` : ""}${s.not_decomposed ? ` <span class="chip warn">food-level</span>` : ""}</td>
+          <td><a href="#/history/${encodeURIComponent(s.item)}" title="safe history">${esc(s.item)}</a>${["medium", "high"].includes(s.confidence) && s.kind !== "food" ? ` <button class="linkbtn small" title="What instead? Swaps checked against your history" onclick="whatInstead('${esc(s.item)}')">instead?</button>` : ""}${s.co_suspect_flag ? ` <span class="chip warn" title="also a suspect for another symptom">×2</span>` : ""}${s.not_decomposed ? ` <span class="chip warn">food-level</span>` : ""}</td>
           <td><div class="bar" title="${s.score}"><i style="width:${Math.min(100, s.score * 100)}%"></i></div></td>
-          <td class="num">${s.co_occurrences}</td><td class="num">${s.quiet}</td><td class="num">${s.lift}</td><td>${badge(s.confidence)}</td></tr>`).join("")}
+          <td class="num">${s.co_occurrences}${doseLine(s.dose_weighted, s)}</td><td class="num">${s.quiet}</td><td class="num">${s.lift}</td><td>${badge(s.confidence)}</td></tr>`).join("")}
         </table>${g.discounted_episodes.length ? `<div class="small muted">${g.discounted_episodes.length} episode(s) counted at 0.7 (confounder discount)</div>` : ""}`}
       </div>`).join("")}</div>
     <h2>Cross-symptom patterns</h2>
@@ -295,7 +327,7 @@ async function pLog(tab) {
   const symptoms = state.status.symptoms;
   view.innerHTML = `
     <h1>${tab === "sick" ? "I feel sick" : "Log it"}</h1>
-    <div class="tabs">${[["sick", "I feel sick"], ["meal", "Meal"], ["quick", "Quick (text / voice)"], ["scan", "Scan"], ["episode", "Episode"], ["med", "Medication"], ["conf", "Context"]]
+    <div class="tabs">${[["sick", "I feel sick"], ["meal", "Meal"], ["quick", "Quick (text / voice)"], ["scan", "Scan"], ["photo", "Photo"], ["episode", "Episode"], ["med", "Medication"], ["conf", "Context"]]
       .map(([k, l]) => `<button class="${k === tab ? "on" : ""}" onclick="location.hash='#/log/${k}'">${l}</button>`).join("")}</div>
     <div id="logbody" class="card"></div><div id="logout"></div>`;
   const body = $("#logbody");
@@ -314,7 +346,8 @@ async function pLog(tab) {
   } else if (tab === "meal" || tab === "scan") {
     const foods = [];
     body.innerHTML = `
-      ${tab === "scan" ? `<div class="row"><div><label>Barcode (type or use a scanner)</label><input id="bc" placeholder="6901234567892"></div><button class="btn" id="bc-go">Look up</button></div><div id="bc-out"></div><hr style="border:0;border-top:1px solid var(--line)">` : ""}
+      ${tab === "scan" ? `<div class="row"><button class="btn primary" id="bc-cam">📷 Scan with camera</button><div><label>Barcode (type or use a USB scanner)</label><input id="bc" placeholder="6901234567892"></div><button class="btn" id="bc-go">Look up</button></div>
+      <div id="bc-view"></div><div id="bc-out"></div><p class="small muted">Decoded on this device; the camera image never leaves the browser and the code is looked up in the bundled offline product table.</p><hr style="border:0;border-top:1px solid var(--line)">` : ""}
       <div class="row">
         <div><label>Who ate</label>${persons.map((p) => `<label style="display:inline-flex;gap:.25rem;margin-right:.6rem;color:var(--ink)"><input type="checkbox" class="m-p" value="${p.id}" ${p.id === who ? "checked" : ""}>${esc(p.name)}</label>`).join("")}</div>
         <div><label>When</label><input type="datetime-local" id="m-at" value="${nowLocal()}"></div>
@@ -353,13 +386,37 @@ async function pLog(tab) {
       foods.length = 0; render(); await loadStatus();
     };
     if (tab === "scan") {
-      $("#bc-go").onclick = async () => {
-        const r = await api("/api/log/scan", { json: { barcode: $("#bc").value.trim() } });
-        if (r.found) { foods.push(r.food); render(); $("#bc-out").innerHTML = `<div class="okbox">${esc(r.brand)} ${esc(r.food)} — ingredients: ${esc(r.ingredients.join(", "))}. Added to the meal.</div>`; await loadStatus(); }
-        else $("#bc-out").innerHTML = `<div class="warnbox">${esc(r.message)}</div>`;
+      const out = $("#bc-out");
+      const lookup = async (code) => {
+        if (!code) return;
+        const r = await api(`/api/log/barcode/${encodeURIComponent(code)}`);
+        if (r.found) {
+          out.innerHTML = `<div class="card confirm"><b>${esc(r.brand)} ${esc(r.food)}</b> <span class="muted small">${esc(code)}</span>
+            <div class="small">Ingredients: ${esc(r.ingredients.join(", "))}</div>
+            <div class="row" style="margin-top:.4rem"><button class="btn primary" id="bc-ok">Add to meal</button><button class="btn" id="bc-no">Cancel</button></div></div>`;
+          $("#bc-ok").onclick = async () => {
+            await api("/api/log/scan", { json: { barcode: code } });
+            foods.push(r.food); render(); await loadStatus();
+            out.innerHTML = `<div class="okbox">${esc(r.food)} added to the meal (ingredients linked).</div>`;
+          };
+        } else {
+          out.innerHTML = `<div class="card confirm"><b>Unknown barcode</b> <span class="muted small">${esc(code)}</span>
+            <div class="small">Not in the offline table. Name it and it will trace at food level.</div>
+            <div class="row" style="margin-top:.4rem"><input id="bc-name" placeholder="what is it?"><button class="btn primary" id="bc-ok">Add as food</button><button class="btn" id="bc-no">Cancel</button></div></div>`;
+          $("#bc-ok").onclick = () => {
+            const v = $("#bc-name").value.trim().toLowerCase(); if (!v) return;
+            foods.push(v); render(); out.innerHTML = `<div class="okbox">${esc(v)} added (food level, no product record).</div>`;
+          };
+        }
+        $("#bc-no").onclick = () => (out.innerHTML = `<div class="muted small">Cancelled; nothing was saved.</div>`);
       };
+      $("#bc-go").onclick = () => lookup($("#bc").value.trim());
+      $("#bc").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); lookup($("#bc").value.trim()); } };
+      $("#bc-cam").onclick = () => cameraScan($("#bc-view"), (code) => { $("#bc").value = code; lookup(code); });
     }
     render();
+  } else if (tab === "photo") {
+    photoTab(body, who);
   } else if (tab === "quick") {
     body.innerHTML = `<label>Say or type what happened</label>
       <textarea id="nl" placeholder="noodles and a cola at lunch, bloated by three"></textarea>
@@ -489,7 +546,7 @@ async function pShare() {
         <label style="display:inline-flex;gap:.3rem;color:var(--ink)"><input type="checkbox" id="anon"> anonymous</label>
         <div class="row" style="margin-top:.5rem"><button class="btn primary" id="ex-pdf">Open PDF</button><button class="btn" id="ex-html">Printable HTML</button></div></div>
       <div class="card"><h3>The diary file</h3><p class="small muted">Your whole diary is one <span class="mono">.rl</span> file — hand it to a doctor, a family member or an agent.</p>
-        <div class="row"><a class="btn" href="/api/diary/export">Download mysick.rl</a></div>
+        <div class="row"><a class="btn" href="/api/diary/export">Download mysick.rl</a><a class="btn" href="/api/diary/snapshot" title="JSON of the raw diary graph; open it in the zero-install browser demo">Snapshot for the browser demo</a><a class="linkbtn" href="/wasm/" target="_blank">Open the browser demo →</a></div>
         <label>Open someone's .rl (read-only until you adopt it)</label><input type="file" id="imp" accept=".rl">
         <label>Merge another .rl into mine</label><input type="file" id="mrg" accept=".rl"><div id="mrg-out"></div></div>
       <div class="card"><h3>Agent access</h3><p class="small">Run <span class="mono">python -m src.mcp.server</span> and ask, for example, "what was last week's top suspect for bloating?". Every tool works offline on the same file.</p></div>
@@ -531,6 +588,57 @@ async function pGraph(id) {
     <p><a href="#/trace/${g.episode.id}">← back to the trace</a></p>${prov(g)}`;
 }
 
+// ------------------------------------------------------------------ trends (v2.1 §10)
+function severityChart(t, onlySym) {
+  const series = t.series.filter((s) => !onlySym || s.symptom === onlySym);
+  const W = 1000, H = 230, L = 34, R = 12, T = 16, B = 26;
+  const t0 = new Date(t.start).getTime(), t1 = new Date(t.end).getTime(), span = Math.max(t1 - t0, 1);
+  const X = (iso) => L + (W - L - R) * ((new Date(iso).getTime() - t0) / span);
+  const Y = (s) => T + (H - T - B) * (5 - s) / 4;
+  let g = "";
+  t.plans.filter((p) => !onlySym || p.symptom === onlySym).forEach((p) => p.phases.forEach((ph) => {
+    const x1 = Math.max(X(ph.from), L), x2 = Math.min(X(ph.to), W - R);
+    if (x2 > x1) g += `<rect class="ph ph-${ph.phase}" x="${x1}" y="${T}" width="${x2 - x1}" height="${H - T - B}"><title>${esc(p.ingredient)} plan: ${ph.phase}</title></rect><text class="phl" x="${x1 + 4}" y="${T + 12}">${esc(p.ingredient)} · ${ph.phase}</text>`;
+  }));
+  for (let s = 1; s <= 5; s++) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(s)}" y2="${Y(s)}"/><text class="ax" x="${L - 8}" y="${Y(s) + 4}" text-anchor="end">${s}</text>`;
+  t.heatmap.forEach((d) => { if (d.weekday === 0) g += `<text class="ax" x="${X(d.day + "T00:00")}" y="${H - 6}">${fmtD(d.day + "T12:00")}</text>`; });
+  series.forEach((s) => {
+    const pts = s.points;
+    if (pts.length > 1) g += `<path fill="none" stroke="${s.color}" stroke-width="2" d="${pts.map((p, i) => `${i ? "L" : "M"}${X(p.at)},${Y(p.severity)}`).join(" ")}"/>`;
+    pts.forEach((p) => { g += `<a href="#/trace/${p.id}"><circle cx="${X(p.at)}" cy="${Y(p.severity)}" r="5" fill="${s.color}"><title>${esc(s.symptom)} · ${fmtDT(p.at)} · severity ${p.severity}</title></circle></a>`; });
+  });
+  return `<svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="severity over time">${g}</svg>
+    <div class="legend">${series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.symptom)} (${s.episodes})</span>`).join("")}</div>`;
+}
+
+function heatmap(t, metric) {
+  const max = metric === "count" ? Math.max(1, ...t.heatmap.map((d) => d.count)) : 5;
+  const first = t.heatmap[0]?.weekday ?? 0;
+  const cells = Array(first).fill(`<div class="hm empty"></div>`).concat(t.heatmap.map((d) => {
+    const v = metric === "count" ? d.count : d.worst;
+    return `<div class="hm" style="--a:${v ? 0.18 + 0.82 * v / max : 0}" title="${d.day}: ${d.count} episode(s), worst severity ${d.worst}${d.symptoms.length ? " — " + d.symptoms.join(", ") : ""}"><span>${+d.day.slice(8)}</span>${v ? `<b>${v}</b>` : ""}</div>`;
+  }));
+  return `<div class="hmgrid">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((x) => `<div class="hmh">${x}</div>`).join("")}${cells.join("")}</div>`;
+}
+
+async function pTrends(sym) {
+  const pid = curPerson();
+  const t = await api(`/api/trends?${qs({ person: pid })}`);
+  const metric = sessionStorage.getItem("hm") || "worst";
+  sym = sym && t.series.some((s) => s.symptom === sym) ? sym : "";
+  view.innerHTML = `
+    <h1>Trends for ${esc(t.person_name)}</h1>
+    <p class="muted">${esc(t.note)} Shaded bands are elimination-plan phases, so "did cutting it help?" is visible at a glance. Click a dot to trace that episode.</p>
+    <div class="row"><div><label>Symptom</label><select id="tr-sym"><option value="">all symptoms</option>${t.series.map((s) => `<option ${s.symptom === sym ? "selected" : ""}>${esc(s.symptom)}</option>`).join("")}</select></div></div>
+    <div class="card">${t.series.length ? severityChart(t, sym) : `<p class="muted">No episodes logged.</p>`}</div>
+    <div class="row" style="justify-content:space-between"><h2>Calendar</h2>
+      <div class="tabs" style="border:0;margin:0"><button class="${metric === "worst" ? "on" : ""}" data-m="worst">worst severity</button><button class="${metric === "count" ? "on" : ""}" data-m="count">episode count</button></div></div>
+    <div class="card">${heatmap(sym ? { ...t, heatmap: t.heatmap.map((d) => ({ ...d, count: d.symptoms.includes(sym) ? d.count : 0, worst: d.symptoms.includes(sym) ? d.worst : 0 })) } : t, metric)}</div>
+    ${prov(t)}${disclaimer()}`;
+  $("#tr-sym").onchange = (e) => { location.hash = `#/trends/${encodeURIComponent(e.target.value)}`; };
+  view.querySelectorAll("[data-m]").forEach((b) => b.onclick = () => { sessionStorage.setItem("hm", b.dataset.m); pTrends(sym); });
+}
+
 // ------------------------------------------------------------------ read-only Cypher console
 async function pCypher() {
   const ex = await api("/api/cypher/examples");
@@ -564,3 +672,107 @@ async function pCypher() {
 
 // ------------------------------------------------------------------ start
 loadStatus().then(route).catch((e) => showError(e));
+
+// ---------------------------------------------------------------- v2.1: camera barcode scanning
+let camStream = null;
+function stopCamera() { if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; } }
+function beep() {
+  try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(); o.frequency.value = 1200; o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.12); } catch (e) { /* silent */ }
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+async function cameraScan(box, onCode) {
+  stopCamera();
+  if (!("BarcodeDetector" in window) || !navigator.mediaDevices?.getUserMedia) {
+    box.innerHTML = `<div class="warnbox">Camera scanning isn't available in this browser (it needs the built-in BarcodeDetector, e.g. Chrome or Edge on Android, ChromeOS or macOS). Type the number or use a USB scanner instead.</div>`;
+    return;
+  }
+  const det = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128"] });
+  try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); }
+  catch (e) { box.innerHTML = `<div class="warnbox">No camera access (${esc(e.message)}). Type the number instead.</div>`; return; }
+  box.innerHTML = `<div class="viewfinder"><video autoplay playsinline muted></video><span class="aim"></span></div><button class="btn" id="cam-stop">Stop camera</button>`;
+  const v = box.querySelector("video"); v.srcObject = camStream;
+  box.querySelector("#cam-stop").onclick = () => { stopCamera(); box.innerHTML = ""; };
+  const tick = async () => {
+    if (!camStream) return;
+    try {
+      if (v.readyState >= 2) {
+        const hit = (await det.detect(v))[0];
+        if (hit) { beep(); stopCamera(); box.innerHTML = ""; return onCode(hit.rawValue); }
+      }
+    } catch (e) { /* frame not ready */ }
+    setTimeout(tick, 250);
+  };
+  tick();
+}
+window.addEventListener("hashchange", stopCamera);
+
+// ---------------------------------------------------------------- v2.1: log by photo (draft only)
+const AMOUNTS = ["taste", "small", "normal", "large"];
+function shrink(file, max = 1280) {
+  return new Promise((ok, bad) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+      ok(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = bad; img.src = URL.createObjectURL(file);
+  });
+}
+async function photoTab(body, who) {
+  const st = await api("/api/log/photo");
+  const consented = () => localStorage.getItem("photoConsent") === "yes";
+  body.innerHTML = `<p class="muted">Take or pick a photo of the meal. You get an editable draft; nothing is saved until you press Save.</p>
+    ${st.vision ? `<div class="infobox small" id="ph-privacy">🔒 ${esc(st.privacy)}
+       ${consented() ? "" : `<label style="display:block;margin-top:.3rem;color:var(--ink)"><input type="checkbox" id="ph-ok"> I understand — send my photos for recognition</label>`}</div>`
+      : `<div class="infobox small">No vision key is configured, so the photo stays in your browser and you fill in the foods yourself. (Set <code>ANTHROPIC_API_KEY</code> and install <code>anthropic</code> to get suggestions.)</div>`}
+    <div class="row" style="margin-top:.5rem"><label class="btn primary" style="cursor:pointer">📸 Log by photo<input type="file" id="ph-file" accept="image/*" capture="environment" hidden></label>
+    <div><label>When</label><input type="datetime-local" id="ph-at" value="${nowLocal()}"></div></div>
+    <div id="ph-draft"></div>`;
+  $("#ph-ok") && ($("#ph-ok").onchange = (e) => { if (e.target.checked) localStorage.setItem("photoConsent", "yes"); });
+  $("#ph-file").onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const url = await shrink(file);
+    const send = st.vision && consented();
+    $("#ph-draft").innerHTML = `<div class="muted small">${send ? "Recognising…" : "Preparing a blank draft…"}</div>`;
+    const d = await api("/api/log/photo", { json: { person: who, at: $("#ph-at").value, media_type: "image/jpeg", image: send ? url : null } });
+    editDraft(d, url);
+  };
+  const editDraft = (d, url) => {
+    const foods = d.meal.foods;
+    const draw = () => {
+      $("#ph-draft").innerHTML = `<div class="card"><h3>Draft — check before saving</h3>
+        <div class="photo-draft"><img src="${url}" alt="meal photo (kept in the browser only)">
+        <div>
+          <div class="small muted">${esc(d.parser)}${d.error ? ` · ${esc(d.error)}` : ""} · photo not stored</div>
+          ${foods.map((f, i) => `<div class="draft-row" data-i="${i}">
+            <input class="f-name" value="${esc(f.food)}" placeholder="food">
+            <span class="stepper"><button class="btn small" data-d="-1">−</button><b>${esc(f.amount)}</b><button class="btn small" data-d="1">+</button></span>
+            <input class="f-ings" value="${esc((f.ingredients || []).join(", "))}" placeholder="ingredients (optional)">
+            ${f.confidence ? `<span class="tag">${esc(f.confidence)}</span>` : ""}<button class="btn small" data-x>×</button></div>`).join("") || `<div class="muted small">No foods yet — add what you ate.</div>`}
+          <button class="linkbtn" id="ph-add">+ add a food</button>
+          ${(d.warnings || []).map((w) => `<div class="warnbox">${esc(w.message)}</div>`).join("")}
+          <div class="row" style="margin-top:.5rem"><button class="btn primary" id="ph-save">Save meal</button><button class="btn" id="ph-discard">Discard</button></div>
+        </div></div></div>`;
+      $("#ph-draft").querySelectorAll(".draft-row").forEach((row) => {
+        const f = foods[+row.dataset.i];
+        row.querySelector(".f-name").oninput = (e) => (f.food = e.target.value.trim().toLowerCase());
+        row.querySelector(".f-ings").oninput = (e) => (f.ingredients = e.target.value.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+        row.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => { f.amount = AMOUNTS[Math.max(0, Math.min(3, AMOUNTS.indexOf(f.amount) + +b.dataset.d))]; draw(); }));
+        row.querySelector("[data-x]").onclick = () => { foods.splice(+row.dataset.i, 1); draw(); };
+      });
+      $("#ph-add").onclick = () => { foods.push({ food: "", amount: "normal", ingredients: [] }); draw(); };
+      $("#ph-discard").onclick = () => ($("#ph-draft").innerHTML = `<div class="muted small">Discarded; nothing was saved.</div>`);
+      $("#ph-save").onclick = async () => {
+        d.meal.foods = foods.filter((f) => f.food);
+        if (!d.meal.foods.length) return showError("Add at least one food.");
+        d.meal.at = $("#ph-at").value || d.meal.at;
+        const r = await api("/api/log/confirm", { json: { draft: d } });
+        await loadStatus();
+        $("#ph-draft").innerHTML = `<div class="okbox">Saved. <a href="#/meal/${r.meal.meal_id}">Open the meal →</a></div>`;
+      };
+    };
+    draw();
+  };
+}

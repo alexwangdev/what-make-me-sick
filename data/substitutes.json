@@ -1,0 +1,14 @@
+{
+  "_note": "Curated swap ideas (Ingredient -SUBSTITUTES-> Ingredient). Rules are data, like interaction rules. A swap is never recommended until it has been checked against the person's own history: safe history, suspect ranking, active plans and interaction rules.",
+  "substitutes": [
+    {"from": "shrimp", "to": "fish", "note": "white fish fillet instead of prawns", "source": "seed"},
+    {"from": "shrimp", "to": "chicken", "note": "chicken in stir-fries and dumplings", "source": "seed"},
+    {"from": "shrimp", "to": "soy", "note": "tofu as the protein", "source": "seed"},
+    {"from": "shrimp", "to": "mushroom", "note": "mushroom for the savoury note", "source": "seed"},
+    {"from": "milk", "to": "oats", "note": "oat drink in coffee", "source": "seed"},
+    {"from": "milk", "to": "soy", "note": "soy drink", "source": "seed"},
+    {"from": "milk", "to": "coconut", "note": "coconut milk in cooking", "source": "seed"},
+    {"from": "wheat", "to": "rice", "note": "rice noodles instead of wheat noodles", "source": "seed"},
+    {"from": "wheat", "to": "oats", "note": "oatmeal instead of toast", "source": "seed"}
+  ]
+}

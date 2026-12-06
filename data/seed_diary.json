@@ -195,7 +195,7 @@
    "items": [
     {
      "food": "shrimp fried rice",
-     "amount": "normal"
+     "amount": "small"
     },
     {
      "food": "green tea",
@@ -401,7 +401,7 @@
    ],
    "items": [
     {
-     "food": "sushi roll",
+     "food": "cucumber roll",
      "amount": "normal"
     },
     {
@@ -425,7 +425,7 @@
    "items": [
     {
      "food": "shrimp dumplings",
-     "amount": "normal"
+     "amount": "large"
     },
     {
      "food": "cucumber salad",

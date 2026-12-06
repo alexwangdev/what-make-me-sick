@@ -9,7 +9,7 @@ import os
 import threading
 from pathlib import Path
 
-from .engine import computed, diary_log, queries
+from .engine import advice, computed, diary_log, queries
 from .engine.diary import load
 from .graph.importer import build
 from .graph.store import Store, copy_store
@@ -17,6 +17,7 @@ from .planner import digest as _digest
 from .planner import export as _export
 from .planner import planner as _planner
 from .planner import share as _share
+from .planner import trends as _trends
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DB = Path(os.environ.get("MYSICK_DB", ROOT / "mysick.rl"))
@@ -96,6 +97,23 @@ class Service:
         return queries.interaction_check(self.store, person, episode_id, meal_id, medication, ingredient)
 
     @_with_cypher
+    def safe_substitutes(self, ingredient: str, person: str | None = None):
+        return advice.safe_substitutes(self.store, ingredient, person)
+
+    def add_substitute(self, src: str, dst: str, note: str = ""):
+        r = advice.add_substitute(self.store, src, dst, note)
+        computed.recompute_all(self.store)
+        return r
+
+    @_with_cypher
+    def tomorrow_risk(self, person: str | None = None, day: str | None = None):
+        return advice.tomorrow_risk(self.store, person, day)
+
+    @_with_cypher
+    def trends(self, person: str | None = None, symptom: str | None = None):
+        return _trends.trends(self.store, person, symptom)
+
+    @_with_cypher
     def forward_check(self, item: str, person: str | None = None):
         return queries.forward_check(self.store, item, person)
 
@@ -138,6 +156,10 @@ class Service:
     def export_diary(self, out_path: str):
         return _share.export_rl(self.store, out_path)
 
+    def export_snapshot(self, out_path: str | None = None):
+        from .planner import snapshot
+        return snapshot.write_snapshot(self.store, out_path) if out_path else snapshot.export_snapshot(self.store)
+
     # ------------------------------------------------------------ logging
     def meal_warnings(self, person: str, foods):
         return diary_log.meal_warnings(self.store, person, foods)
@@ -170,6 +192,17 @@ class Service:
 
     def scan_barcode(self, barcode):
         return diary_log.scan_barcode(self.store, barcode)
+
+    def lookup_barcode(self, barcode):
+        return diary_log.lookup_barcode(barcode)
+
+    def photo_draft(self, image=None, media_type="image/jpeg", person=None, at=None, recogniser=None):
+        from .engine.photo import photo_draft
+        return photo_draft(self.store, image, media_type, person, at, recogniser)
+
+    def photo_status(self):
+        from .engine.photo import PRIVACY_NOTE, vision_available
+        return {"vision": vision_available(), "privacy": PRIVACY_NOTE}
 
     # ------------------------------------------------------------ timeline
     def timeline(self, person: str | None = None) -> dict:

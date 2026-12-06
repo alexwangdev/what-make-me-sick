@@ -57,8 +57,13 @@ def main(argv=None):
     sp.add_argument("--fmt", default="html", choices=["html", "pdf"])
     p("merge_diary", "source_path")
     p("export_diary", "out_path")
+    p("export_snapshot", "out_path")
+    p("build_wasm_assets", "--out_dir")
     p("timeline", "--person")
     p("cypher", "query", help="run a read-only Cypher query")
+    p("safe_substitutes", "ingredient", "--person")
+    p("tomorrow_risk", "--person", "--day")
+    p("trends", "--person", "--symptom")
     sp = p("log_meal", "person", "--at", "--meal_type", "--note")
     sp.add_argument("foods", nargs="+")
     sp = p("log_episode", "person", "symptom", "--at", "--note")
@@ -144,8 +149,19 @@ def main(argv=None):
             r = s.merge_diary(a.source_path)
         elif c == "export_diary":
             r = s.export_diary(a.out_path)
+        elif c == "export_snapshot":
+            r = s.export_snapshot(a.out_path)
+        elif c == "build_wasm_assets":
+            from .planner.snapshot import build_wasm_assets
+            r = build_wasm_assets(s, a.out_dir or "web/wasm")
         elif c == "timeline":
             r = s.timeline(a.person)
+        elif c == "safe_substitutes":
+            r = s.safe_substitutes(a.ingredient, a.person)
+        elif c == "tomorrow_risk":
+            r = s.tomorrow_risk(a.person, a.day)
+        elif c == "trends":
+            r = s.trends(a.person, a.symptom)
         elif c == "cypher":
             r = s.run_cypher(a.query)
         elif c == "log_meal":

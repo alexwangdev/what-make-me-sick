@@ -11,6 +11,7 @@ from ..engine.queries import DISCLAIMER, iso
 from ..engine.scoring import episode_confounders, long_term
 from ..graph.store import Store
 from .planner import plan_status
+from .trends import chart_for_report, severity_drawing, severity_svg
 
 SOURCE_LINE = "Data source: a self-kept food and symptom diary. Not clinically verified."
 
@@ -40,6 +41,8 @@ def build_report(store: Store, person: str | None = None, start=None, end=None, 
                     g["timeline"].append({"at": iso(ep.at), "severity": ep.severity})
         groups.append(g)
     groups.sort(key=lambda g: (g["insufficient"], -g["episodes"]))
+    top_sym = next((g["symptom"] for g in groups if not g["insufficient"]), None)
+    chart = chart_for_report(store, pid, top_sym) if top_sym else None
     worst = sorted(eps, key=lambda e: (-e.severity, e.at))[:3]
     worst_conf = []
     for e in worst:
@@ -54,6 +57,7 @@ def build_report(store: Store, person: str | None = None, start=None, end=None, 
         "range": f"{iso(rng_from)[:10]} to {iso(end or d.end)[:10]}",
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "groups": groups,
+        "chart": chart,
         "plans": [{"ingredient": p["ingredient"], "symptom": p["symptom"], "phase": p["phase"],
                    "verdict": p.get("verdict") or "in progress", "started": p["started_at"][:10]} for p in plans],
         "interactions": [{"pair": f"{i['ingredient']} + {i['medication']}", "severity": i["severity"],
@@ -77,7 +81,12 @@ td, th {{ border: 1px solid #ccc; padding: 2px 4px; text-align: left; }} th {{ b
 </style></head><body>
 <h1>Food &amp; symptom diary — summary for clinician</h1>
 <div class="meta">Person: <b>{e(r['person'])}</b> · Range: {e(r['range'])} · Generated: {e(r['generated'])} (on device)</div>
-<h2>Top suspects per symptom</h2><div class="cols">"""]
+"""]
+    if r.get("chart"):
+        c = r["chart"]
+        parts.append(f"<h2>Severity over time — {e(c['symptom'])} (top symptom)</h2>")
+        parts.append(severity_svg(c["points"], c["start"], c["end"], c["phases"], c["color"], height=110))
+    parts.append('<h2>Top suspects per symptom</h2><div class="cols">')
     for g in r["groups"]:
         parts.append(f"<div><b>{e(g['symptom'])}</b> — {g['episodes']} episode(s)")
         if g["insufficient"]:
@@ -136,6 +145,10 @@ def render_pdf(r: dict) -> bytes:
     P = lambda t, s=body: Paragraph(html.escape(str(t)), s)  # noqa: E731
     story = [P("Food & symptom diary — summary for clinician", h1),
              P(f"Person: {r['person']}   Range: {r['range']}   Generated: {r['generated']} (on device)")]
+    if r.get("chart"):
+        c = r["chart"]
+        story.append(P(f"Severity over time — {c['symptom']} (top symptom)", h2))
+        story.append(severity_drawing(c["points"], c["start"], c["end"], c["phases"], c["color"], height_mm=28))
     story.append(P("Top suspects per symptom", h2))
     cells = []
     for g in r["groups"]:

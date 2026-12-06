@@ -107,6 +107,26 @@ def forward(item: str, person: str | None = None):
     return svc().forward_check(item, person)
 
 
+@app.get("/api/substitutes")
+def substitutes(ingredient: str, person: str | None = None):
+    return svc().safe_substitutes(ingredient, person)
+
+
+@app.post("/api/substitutes")
+def add_substitute(body: dict = Body(...)):
+    return svc().add_substitute(body["from"], body["to"], body.get("note", ""))
+
+
+@app.get("/api/tomorrow")
+def tomorrow(person: str | None = None, day: str | None = None):
+    return svc().tomorrow_risk(person, day)
+
+
+@app.get("/api/trends")
+def trends(person: str | None = None, symptom: str | None = None):
+    return svc().trends(person, symptom)
+
+
 @app.get("/api/cross-symptom")
 def cross(person: str | None = None):
     return svc().cross_symptom(person)
@@ -168,6 +188,22 @@ def scan(body: dict = Body(...)):
     return svc().scan_barcode(body["barcode"])
 
 
+@app.get("/api/log/barcode/{code}")
+def barcode_lookup(code: str):
+    return svc().lookup_barcode(code)
+
+
+@app.get("/api/log/photo")
+def photo_status():
+    return svc().photo_status()
+
+
+@app.post("/api/log/photo")
+def photo(body: dict = Body(...)):
+    return svc().photo_draft(body.get("image"), body.get("media_type", "image/jpeg"), body.get("person"),
+                             body.get("at"))
+
+
 # ------------------------------------------------------------------ planner, digest, export
 @app.get("/api/plans")
 def plans(person: str | None = None):
@@ -216,6 +252,14 @@ def diary_export():
     out = UPLOADS / f"export-{uuid.uuid4().hex[:6]}.rl"
     svc().export_diary(str(out))
     return FileResponse(out, filename="mysick.rl", media_type="application/octet-stream")
+
+
+@app.get("/api/diary/snapshot")
+def diary_snapshot():
+    """Raw diary graph as JSON for the browser demo (web/wasm/), downloaded to the user's device."""
+    from fastapi.responses import JSONResponse
+    return JSONResponse(svc().export_snapshot(), headers={
+        "Content-Disposition": 'attachment; filename="mysick.snapshot.json"'})
 
 
 async def _save_upload(request: Request) -> Path:

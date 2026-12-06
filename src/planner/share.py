@@ -12,6 +12,13 @@ from ..graph.importer import upsert_diary
 from ..graph.store import Store, remove_store
 
 
+def _tiers(d) -> dict:
+    out: dict = {}
+    for (f, i), a in d.tiers.items():
+        out.setdefault(f, {})[i] = a
+    return out
+
+
 def dump(store: Store) -> dict:
     """The raw diary (no computed edges) in seed format, including dictionary and rules."""
     d = load(store)
@@ -26,6 +33,10 @@ def dump(store: Store) -> dict:
                     for k, v in d.persons.items()],
         "symptoms": d.symptoms,
         "foods": {f: i for f, i in d.foods.items()},
+        "tiers": _tiers(d),
+        "substitutes": store.run("MATCH (a:Ingredient)-[s:SUBSTITUTES]->(b:Ingredient) "
+                                 "RETURN a.name AS from, b.name AS to, s.note AS note, s.source AS source "
+                                 "ORDER BY from, to", record=False),
         "rules": d.rules,
         "products": products,
         "medications": [r for r in store.run(

@@ -190,6 +190,16 @@ def _recompute(store: Store):
 
 
 # ---------------------------------------------------------------- barcode (6.8)
+def lookup_barcode(barcode: str) -> dict:
+    """Read-only lookup in the bundled offline table, for the confirm card. Writes nothing."""
+    p = lookup_product(barcode.strip())
+    if not p:
+        return {"found": False, "barcode": barcode,
+                "message": "Unknown barcode — enter a name; it will trace at food level."}
+    return {"found": True, "barcode": barcode, "food": p["name"], "brand": p["brand"],
+            "ingredients": p["ingredients"], "offline": True}
+
+
 def scan_barcode(store: Store, barcode: str) -> dict:
     p = lookup_product(barcode.strip())
     if not p:
@@ -301,9 +311,11 @@ def guess_meal_type(at: datetime) -> str:
 def confirm_draft(store: Store, draft: dict) -> dict:
     out = {}
     pid = draft["person"]
-    if draft.get("meal"):
+    if draft.get("meal") and draft["meal"].get("foods"):
         m = draft["meal"]
-        out["meal"] = log_meal(store, [pid], [f["food"] for f in m["foods"]], m["at"], m.get("meal_type"),
+        items = [{"food": f["food"], "amount": f.get("amount") or "normal",
+                  "ingredients": f.get("ingredients") or []} for f in m["foods"]]
+        out["meal"] = log_meal(store, [pid], items, m["at"], m.get("meal_type"),
                                note=draft.get("source_text", ""), recompute=False)
     if draft.get("episode") and draft["episode"].get("symptom"):
         e = draft["episode"]
