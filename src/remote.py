@@ -17,7 +17,14 @@ DEFAULT_URL = os.environ.get("MYSICK_URL", "http://127.0.0.1:8000")
 class RemoteService:
     def __init__(self, base_url: str = DEFAULT_URL):
         self.base = base_url.rstrip("/")
-        self.status()  # fail fast if nothing is listening
+        try:
+            st = self.status()  # fail fast if nothing (or something else) is listening
+            assert isinstance(st, dict) and "persons" in st
+        except Exception as e:
+            raise RuntimeError(
+                f"The diary is locked by another process and no What Made Me Sick server answers at {self.base}. "
+                "Set MYSICK_URL to the running UI (e.g. http://127.0.0.1:8001), stop it, "
+                "or use a directory-layout diary (MYSICK_DB=mysick.d), which admits read-only readers.") from e
 
     def _get(self, path, raw=False, **params):
         q = urllib.parse.urlencode({k: v for k, v in params.items() if v not in (None, "")})
@@ -81,6 +88,12 @@ class RemoteService:
     def doctor_export(self, person=None, fmt="html", anonymous=False):
         body = self._get("/api/export", raw=True, person=person, fmt=fmt, anonymous="true" if anonymous else None)
         return body if fmt == "pdf" else body.decode("utf-8")
+
+    def run_cypher(self, cypher, params=None):
+        return self._post("/api/cypher", {"cypher": cypher, "params": params or {}})
+
+    def cypher_examples(self):
+        return self._get("/api/cypher/examples")
 
     def merge_diary(self, source_path):
         with open(source_path, "rb") as f:

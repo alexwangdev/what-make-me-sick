@@ -54,3 +54,51 @@ def overlaps(d: Diary, pid: str, start: datetime | None = None, end: datetime | 
 
 def rules_for_ingredient(d: Diary, ingredient: str) -> list[dict]:
     return [r for r in d.rules if ingredient in (r.get("ingredients") or [])]
+
+
+OVERLAP_QUERY = """
+MATCH (r:InteractionRule)
+MATCH (p:Person {id: $pid})-[a:ATE]->(m:Meal)-[:INCLUDES]->(f:FoodItem)-[:HAS_INGREDIENT]->(i:Ingredient)
+WHERE i.name IN r.ingredients AND NOT f.name IN coalesce(a.skip, [])
+MATCH (p)-[t:TOOK]->(med:Medication)
+WHERE (toLower(coalesce(med.category, '')) IN [c IN coalesce(r.med_categories, []) | toLower(c)]
+       OR toLower(coalesce(med.active_ingredient, '')) IN [x IN coalesce(r.med_ingredients, []) | toLower(x)]
+       OR toLower(med.name) IN [x IN coalesce(r.med_ingredients, []) | toLower(x)])
+  AND t.at >= m.at - duration({hours: r.window_hours})
+  AND t.at <= m.at + duration({hours: r.window_hours})
+RETURN r.id AS rule_id, r.severity AS severity, r.note AS note, r.source AS source,
+       r.window_hours AS window_hours, i.name AS ingredient, collect(DISTINCT f.name) AS via,
+       m.id AS meal_id, m.at AS meal_at, med.name AS medication, t.at AS dose_at, t.dose AS dose,
+       duration.inSeconds(m.at, t.at).seconds AS gap_s
+"""
+
+
+def graph_overlaps(store, pid: str, start: datetime | None = None, end: datetime | None = None) -> list[dict]:
+    """Same answer as `overlaps`, found by one graph traversal:
+    Person-ATE-Meal-INCLUDES-FoodItem-HAS_INGREDIENT-Ingredient matched against InteractionRule
+    and Person-TOOK-Medication inside the rule window. Keeps the nearest dose per (meal, rule)."""
+    best: dict[tuple, dict] = {}
+    for r in store.run(OVERLAP_QUERY, {"pid": pid}):
+        if start and (r["meal_at"] < start or r["dose_at"] < start):
+            continue
+        if end and (r["meal_at"] > end or r["dose_at"] > end):
+            continue
+        key = (r["meal_id"], r["rule_id"])
+        cur = best.get(key)
+        if cur is None or abs(r["gap_s"]) < abs(cur["gap_s"]):
+            best[key] = {"dose_at": r["dose_at"], "gap_s": r["gap_s"], "medication": r["medication"],
+                         "dose": r["dose"], "rows": {}}
+        if best[key]["dose_at"] == r["dose_at"]:
+            best[key]["rows"][r["ingredient"]] = r
+    out = []
+    for (mid, rid), b in best.items():
+        for ing in sorted(b["rows"]):
+            r = b["rows"][ing]
+            out.append({"rule_id": rid, "severity": r["severity"], "note": r["note"], "source": r["source"],
+                        "window_hours": float(r["window_hours"] or 24), "ingredient": ing,
+                        "via": sorted(r["via"]), "meal_id": mid, "meal_at": r["meal_at"],
+                        "medication": b["medication"], "dose_at": b["dose_at"], "dose": b["dose"],
+                        "gap_hours": round(b["gap_s"] / 3600, 1)})
+    sev = {"major": 0, "moderate": 1, "minor": 2}
+    out.sort(key=lambda r: (sev.get(r["severity"], 3), r["meal_at"]))
+    return out

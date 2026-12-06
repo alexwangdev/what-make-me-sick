@@ -28,12 +28,16 @@ def svc() -> Service:
     global _svc
     if _svc is None:
         path = os.environ.get("MYSICK_DB", str(DEFAULT_DB))
-        try:
-            _svc = Service(path)
-        except Exception as e:  # the web UI holds the diary's exclusive lock -> go through its local API
-            if not is_locked(e):
-                raise
-            _svc = RemoteService()
+        # 1. open the diary ourselves; 2. a directory-layout store also allows read-only readers
+        # beside a running writer; 3. otherwise the UI holds the exclusive lock -> use its local API.
+        for ro in (False, True):
+            try:
+                _svc = Service(path, read_only=ro)
+                return _svc
+            except Exception as e:
+                if not is_locked(e):
+                    raise
+        _svc = RemoteService()  # raises a RuntimeError that says what to do if nothing answers
     return _svc
 
 
@@ -128,6 +132,15 @@ def merge_diary(source_path: str) -> str:
     """Merge another .rl diary into this one: dedupe by name, keep both meal sets, report conflicts,
     recompute computed edges."""
     return _j(svc().merge_diary(source_path))
+
+
+@mcp.tool()
+def run_cypher(cypher: str, params_json: Optional[str] = None) -> str:
+    """Run a read-only Cypher query against the diary graph (Person, Meal, FoodItem, Ingredient,
+    SymptomEpisode, Symptom, Medication, Confounder, InteractionRule; computed SUSPECT_FOR, CO_SUSPECT,
+    CO_OCCURS, INTERACTS_WITH). Write clauses are refused; at most 200 rows are returned.
+    Every other tool's answer carries the Cypher it ran in its `cypher` field."""
+    return _j(svc().run_cypher(cypher, json.loads(params_json) if params_json else None))
 
 
 def main():

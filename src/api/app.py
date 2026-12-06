@@ -248,6 +248,16 @@ async def diary_merge(request: Request):
     return svc().merge_diary(str(await _save_upload(request)))
 
 
+@app.get("/api/cypher/examples")
+def cypher_examples():
+    return svc().cypher_examples()
+
+
+@app.post("/api/cypher")
+def cypher(body: dict = Body(...)):
+    return svc().run_cypher(body.get("cypher", ""), body.get("params") or {})
+
+
 @app.post("/api/recompute")
 def recompute() -> Any:
     return svc().recompute()

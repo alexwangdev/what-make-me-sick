@@ -9,7 +9,7 @@ from ..engine.computed import delete_computed, recompute_all
 from ..engine.diary import load
 from ..engine.queries import iso
 from ..graph.importer import upsert_diary
-from ..graph.store import Store
+from ..graph.store import Store, remove_store
 
 
 def dump(store: Store) -> dict:
@@ -50,8 +50,7 @@ def dump(store: Store) -> dict:
 def export_rl(store: Store, out_path: str | Path) -> dict:
     """Write a clean copy of the diary to a new .rl file (raw diary; computed edges rebuilt)."""
     out_path = Path(out_path)
-    if out_path.exists():
-        out_path.unlink()
+    remove_store(out_path)
     target = Store(out_path)
     try:
         upsert_diary(target, dump(store))

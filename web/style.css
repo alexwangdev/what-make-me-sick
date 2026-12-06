@@ -46,7 +46,8 @@ label { display: block; font-size: .85rem; color: var(--muted); margin: .5rem 0 
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem;
   margin: .75rem 0; }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: .75rem; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); gap: .75rem; }
+@media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
 .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .75rem; }
 
 .verdict { border-left: 5px solid var(--accent); }
@@ -112,3 +113,11 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius); background
 dialog menu { padding: 0; margin: 1rem 0 0; text-align: right; }
 .sev { display: inline-flex; gap: 2px; } .sev i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .sev i.on { background: var(--danger); }
+
+/* Cypher provenance + console */
+details.cypher { margin: 1rem 0; border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem .8rem; background: var(--card); }
+details.cypher summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+details.cypher pre, .mono { font-family: var(--mono); font-size: .82rem; }
+details.cypher pre { white-space: pre-wrap; background: var(--bg); padding: .5rem .7rem; border-radius: 6px; margin: .6rem 0 .2rem; }
+textarea.mono { width: 100%; box-sizing: border-box; }
+input.mono { width: 100%; box-sizing: border-box; }

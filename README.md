@@ -4,6 +4,12 @@
 
 > **Not a diagnosis.** Results are correlation suspects with evidence, never causes. Correlation is not causation. Severe or recurring symptoms need a clinician.
 
+| "Was Tuesday's hotpot the culprit?" | One rash, traced backward |
+|---|---|
+| ![Meal verdict: strong match, names shrimp via shrimp paste](docs/meal-verdict.jpg) | ![Single-episode trace: shrimp, high confidence, 5 h before](docs/trace.jpg) |
+| **The trace's subgraph** (computed `SUSPECT_FOR` edges in red) | **Every answer shows its Cypher; ask the graph directly** |
+| ![Trace subgraph: person, meals, foods, ingredients, episode](docs/trace-subgraph.jpg) | ![Read-only Cypher console with example queries](docs/cypher-console.jpg) |
+
 ## Use case
 
 People with recurring, unexplained bloating, rashes, reflux or migraines keep food diaries, but a diary alone can't answer the real question: *what did I eat, take or do in the 4–72 hours before this, and which ingredient did it?* The same audience includes people on an elimination diet, parents logging for a child, and households where everyone ate the same dinner but only one person reacted.
@@ -33,23 +39,45 @@ The answer is never a bare score: every suspect shows how often it came before a
   - **Portability is the sharing feature.** You hand the file to a doctor, merge it with a partner's diary, or point an agent at it. Export, import and merge all work on whole `.rl` files.
   - **Embedded.** Tracing works in airplane mode or in a clinic with no network. The web UI, CLI and MCP server all embed Relate in-process.
   - **Inspectable.** Judges, doctors and agents can open the same file and query it with Cypher.
-  - **Trade-off:** a single-file store is locked by the process that has it open. While the web UI runs, the CLI and MCP server detect the lock and route calls through the UI's local API on `127.0.0.1`.
-- **What the graph models:** 12 node types and 14 edge types (spec §3).
+  - **Trade-off, measured:** relate-db locks a single-file store exclusively while a writer has it open, even against `read_only=True` opens. We tested the alternative, Relate's **directory layout** (any path without the `.rl` suffix, e.g. `MYSICK_DB=mysick.d`). It admits read-only readers beside a live writer, each seeing the snapshot from when it opened. So:
+    - **Shipped default:** `mysick.rl`, because one file is what you hand to a doctor or merge with a partner.
+    - **Directory stores are fully supported:** `build`, export, adopt and every interface work on them. A read-only reader reopens its snapshot (about 50 ms) before each answer, so it sees the writer's latest commits (`tests/test_graph_native.py`).
+    - **Agents connect in this order:** open the diary writable, else read-only (directory layout), else route the call through the running UI's local API on `127.0.0.1`.
+- **What the graph models:** 12 node types and 14 edge types (spec §3). Dashed edges are computed. They are rebuilt after every write, can be deleted in bulk, and always derive from the raw diary edges.
 
+```mermaid
+flowchart LR
+  P((Person)) -->|ATE skip| M[Meal]
+  M -->|INCLUDES| F[FoodItem]
+  F -->|HAS_INGREDIENT| I[Ingredient]
+  F -->|SAME_AS_PRODUCT| PR[Product]
+  P -->|EXPERIENCED| E[SymptomEpisode]
+  E -->|OF_TYPE| S[Symptom]
+  P -->|TOOK at, dose| MED[Medication]
+  P -->|LOGGED| C[Confounder]
+  EP[EliminationPlan] -->|TARGETS| I
+  D[Digest] -->|SUMMARIZES| I
+  R[InteractionRule]
+  I -.->|SUSPECT_FOR lag, window, score, rank| E
+  I -.->|CO_SUSPECT rank, confidence| S
+  S -.->|CO_OCCURS count| S
+  I -.->|INTERACTS_WITH rule, severity| MED
 ```
-(:Person)-[:ATE]->(:Meal)-[:INCLUDES]->(:FoodItem)-[:HAS_INGREDIENT]->(:Ingredient)
-(:Person)-[:EXPERIENCED]->(:SymptomEpisode)-[:OF_TYPE]->(:Symptom)
-(:Person)-[:TOOK {at, dose}]->(:Medication)        (:Person)-[:LOGGED]->(:Confounder {kind})
-(:FoodItem)-[:SAME_AS_PRODUCT]->(:Product)         (:EliminationPlan)-[:TARGETS]->(:Ingredient)
-(:InteractionRule)  (:Digest)-[:SUMMARIZES]->(:Ingredient|:Symptom)
 
-computed, bulk-deletable, recomputed after every write:
-(:Ingredient|:FoodItem)-[:SUSPECT_FOR {lag_hours, window, score, rank}]->(:SymptomEpisode)
-(:Ingredient)-[:CO_SUSPECT]->(:Symptom)   (:Symptom)-[:CO_OCCURS {count}]->(:Symptom)
-(:Ingredient)-[:INTERACTS_WITH {rule_id, severity}]->(:Medication)
-```
+**Graph work is done by Cypher, and every answer shows it.** Each query tool returns a `cypher` field listing the statements it ran, with parameters and row counts. The UI shows this under "Cypher behind this answer", with a one-click "open in console". The traversals:
 
-The core trace is a Cypher traversal (`src/engine/queries.py`, `TRACE_QUERY`):
+| Question | Traversal |
+|---|---|
+| What came before this episode? (`explain_episode`) | `Person-EXPERIENCED->Episode`, then `Person-ATE->Meal-INCLUDES->FoodItem-HAS_INGREDIENT*0..1->` within 72 h |
+| Has this item been safe for me? (`safe_history`) | meals containing the item via `HAS_INGREDIENT`, each with `OPTIONAL MATCH` episodes in the next 72 h |
+| Who reacted after this shared meal? (`household_compare`) | every `Person-ATE->Meal{id}`, each with their own episodes in the next 72 h |
+| Drug–food interactions (`interaction_check`) | `InteractionRule` ingredients ⨝ `Person-ATE->…->Ingredient` ⨝ `Person-TOOK->Medication` inside the rule's window |
+| Elimination compliance (`elimination_check`) | intake confirmed through `HAS_INGREDIENT`, never self-report |
+| Trace subgraph view | persisted `SUSPECT_FOR` edges into the episode |
+
+Scoring (time windows, quiet exposures, lift, confidence) then runs in Python over those rows. The read-only **Cypher console** (`#/cypher`, `src.cli cypher "…"`, MCP tool `run_cypher`, `POST /api/cypher`) refuses write clauses and has six example queries.
+
+The core trace (`src/engine/queries.py`, `TRACE_QUERY`):
 
 ```cypher
 MATCH (p:Person)-[:EXPERIENCED]->(e:SymptomEpisode {id: $episodeId})-[:OF_TYPE]->(s:Symptom)
@@ -61,7 +89,7 @@ RETURN m.id AS meal, f.name AS food, i.name AS item, labels(i)[0] AS label,
 
 ## Setup and run
 
-Prerequisites: Python 3.10+ (developed on 3.13). No API key, no server, no network needed after install.
+Prerequisites: Python 3.11–3.13 (CI runs 3.11, 3.12 and 3.13 on Linux and 3.13 on Windows; `requirements.txt` is pinned). No API key, no server, no network needed after install.
 
 macOS / Linux:
 
@@ -90,6 +118,7 @@ python -m venv .venv
 | Household compare | `/#/household` | Sam reacts; Jordan ate the same hotpot and is fine; Lily: insufficient data |
 | Confounder-heavy headache | `/#/trace/e-1126-1000-sam` | "No strong food suspect"; sleep and stress lead |
 | Trace subgraph | `/#/graph/e-1124-2330-sam` | the candidate subgraph with computed `SUSPECT_FOR` edges |
+| Ask the graph | `/#/cypher` | read-only Cypher console; every other page links its own queries here |
 | Before eating | `/#/check/grapefruit` | eaten 2 times, plus the grapefruit + atorvastatin interaction |
 
 Other entry points (replace `.venv/bin/python` with `.venv\Scripts\python` on Windows):
@@ -98,7 +127,8 @@ Other entry points (replace `.venv/bin/python` with `.venv\Scripts\python` on Wi
 .venv/bin/python -m src.cli build              # rebuild mysick.rl from data/ (idempotent: same counts every time)
 .venv/bin/python -m src.cli check_meal m-1124-dinner
 .venv/bin/python -m src.mcp.server --db mysick.rl    # MCP server for agents (stdio)
-.venv/bin/python -m pytest -q                  # the 20 acceptance tests from the spec + interface tests
+.venv/bin/python -m src.cli cypher "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n"
+.venv/bin/python -m pytest -q                  # the 20 acceptance tests from the spec, interface and graph tests
 ```
 
 ## Where the data lives
@@ -106,7 +136,7 @@ Other entry points (replace `.venv/bin/python` with `.venv\Scripts\python` on Wi
 - **Persistent store:** [`mysick.rl`](mysick.rl) at the repo root, a single-file Relate graph with the 14-day demo diary and its computed edges. Override with `--db` or `MYSICK_DB`.
 - **Seed it was built from:** [`data/seed_diary.json`](data/seed_diary.json) (generated by `data/build_seed.py`), [`data/food_dictionary.json`](data/food_dictionary.json), [`data/interaction_rules.json`](data/interaction_rules.json), [`data/products.json`](data/products.json).
 
-**Inspect the graph yourself** (stop the web UI first; it holds the file lock):
+**Inspect the graph yourself:** use the in-app console at `/#/cypher`, or stop the web UI (it holds the file lock) and run:
 
 ```python
 import relate
@@ -180,9 +210,16 @@ Each command name matches an MCP tool name. Output is JSON. (PowerShell paths sh
 .venv\Scripts\python -m src.mcp.server --db mysick.rl
 ```
 
-The server exposes these tools: `explain_episode`, `check_meal`, `top_suspects`, `elimination_check`, `safe_history`, `household_compare`, `interaction_check`, `forward_check`, `cross_symptom`, plus `plan_status`, `weekly_digest`, `doctor_export` and `merge_diary`. They run on the same query layer as the UI.
+The repo ships an [`.mcp.json`](.mcp.json), so Claude Code and other MCP clients opened in this folder pick the server up automatically.
 
-relate-db locks the `.rl` file exclusively while a writer has it open. If the web UI is already running, the MCP server and the CLI detect the lock and send the same calls to the UI's local API at `127.0.0.1` instead. That address is set by `MYSICK_URL` (default `http://127.0.0.1:8000`).
+The server exposes these tools: `explain_episode`, `check_meal`, `top_suspects`, `elimination_check`, `safe_history`, `household_compare`, `interaction_check`, `forward_check`, `cross_symptom`, plus `plan_status`, `weekly_digest`, `doctor_export`, `merge_diary` and `run_cypher` (read-only). They run on the same query layer as the UI. Every answer carries the Cypher it ran, so an agent can cite it or re-run it.
+
+relate-db locks a `.rl` file exclusively while a writer has it open. If the web UI is already running, the MCP server and the CLI fall back in this order:
+
+1. Open the diary read-only. This works for a directory-layout diary.
+2. Otherwise, send the same calls to the UI's local API at `MYSICK_URL` (default `http://127.0.0.1:8000`).
+
+If nothing answers there, the error says which of these to fix.
 
 ## How scoring works
 
@@ -215,14 +252,16 @@ relate-db locks the `.rl` file exclusively while a writer has it open. If the we
 
 ```
 data/          seed diary (+ build_seed.py), food dictionary, interaction rules, barcode product table
-src/graph/     schema (12 node / 14 edge types), Store (relate-db on one worker thread), idempotent import
-src/engine/    windows, diary snapshot, scoring & confidence, interactions, the 9 queries, computed edges, logging
+src/graph/     schema (12 node / 14 edge types), Store (relate-db on one worker thread, Cypher provenance log), idempotent import
+src/engine/    windows, diary snapshot, scoring & confidence, interactions, the 9 queries + read-only Cypher console, computed edges, logging
 src/planner/   elimination planner, weekly digest, doctor export, share / merge
 src/api/       FastAPI app (serves web/)
 src/mcp/       MCP server
 src/cli.py     CLI mirroring the MCP tool names
 web/           single-page UI (vanilla JS, no build step)
-tests/         acceptance tests (spec §9) + interface tests
+tests/         acceptance tests (spec §9), interface tests, graph-vs-snapshot agreement tests
+docs/          README screenshots
+.github/       CI: pytest on Python 3.11-3.13
 ```
 
 ## Notes and limits
@@ -231,4 +270,5 @@ tests/         acceptance tests (spec §9) + interface tests
 - The spec says chili has "0 co-occurrences" for rash. Chili was in the hotpot that preceded the rash, so it honestly has 1, along with 4 quiet exposures. It still ranks far outside the top 5 (#26).
 - Voice input uses the browser's speech recognition, which may need a network connection depending on the browser. Typed text and the rule-based parser always work offline.
 - Barcode scanning resolves against the bundled `data/products.json`. Type the code or use a USB scanner. Camera scanning is not included.
+- `safe_history` is a graph traversal that matches a name as a food *or* as an ingredient. So "milk" also counts the milk inside a latte. An earlier snapshot-only version missed those, and `tests/test_graph_native.py` now guards this.
 - Not built: accounts, cloud sync, community features, photo food recognition.

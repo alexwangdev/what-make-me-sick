@@ -5,12 +5,13 @@ All functions take the Store; the diary snapshot is loaded (and cached) from the
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import windows as W
 from .diary import Diary, load
-from .interactions import med_matches, overlaps, rules_for_ingredient
+from .interactions import graph_overlaps, med_matches, rules_for_ingredient
 from .scoring import episode_confounders, hours, is_suspect, item_row, long_term
 from ..graph.store import Store
 
@@ -169,12 +170,12 @@ def explain_episode(store: Store, episode_id: str) -> dict:
         "top": top,
         "meals": groups,
         "ranking": ranking,
-        "panels": _panels(d, e, conf),
+        "panels": _panels(store, d, e, conf),
         "disclaimer": DISCLAIMER,
     })
 
 
-def _panels(d: Diary, e, conf: dict) -> dict:
+def _panels(store: Store, d: Diary, e, conf: dict) -> dict:
     lo = e.at - timedelta(hours=W.CAP_HOURS)
     confs = []
     for c in d.person_confounders(e.person):
@@ -196,7 +197,7 @@ def _panels(d: Diary, e, conf: dict) -> dict:
                                                 "doses_in_window": 0, "closest_lag_h": lag, "dose": ds.dose})
             m["doses_in_window"] += 1
             m["closest_lag_h"] = min(m["closest_lag_h"], lag)
-    inter = overlaps(d, e.person, lo, e.at)
+    inter = graph_overlaps(store, e.person, lo, e.at)
     return {
         "confounders": {"note": PANEL_NOTE, "confounder_heavy": conf["heavy"],
                         "discount_kinds": conf["kinds"], "items": confs},
@@ -216,6 +217,11 @@ def trace_subgraph(store: Store, episode_id: str, limit: int = 12) -> dict:
     edges = [{"from": "p:" + e["person"], "to": e["id"], "type": "EXPERIENCED"},
              {"from": e["id"], "to": "sym:" + e["symptom"], "type": "OF_TYPE"}]
     rank_of = {c["item"]: c["trace_rank"] for c in t["ranking"]}
+    # prefer the persisted SUSPECT_FOR edges (written by the last scoring run); fall back to fresh scores
+    stored = {r["item"]: r for r in store.run(
+        "MATCH (i)-[r:SUSPECT_FOR]->(e:SymptomEpisode {id: $eid}) "
+        "RETURN i.name AS item, r.score AS score, r.rank AS rank, r.lag_hours AS lag_hours",
+        {"eid": episode_id})}
     keep = {c["item"] for c in t["ranking"][:limit]}
     seen = set()
     for g in t["meals"]:
@@ -239,8 +245,10 @@ def trace_subgraph(store: Store, episode_id: str, limit: int = 12) -> dict:
                         nodes.append({"id": iid, "label": c["item"], "type": "Ingredient",
                                       "rank": rank_of[c["item"]]})
                     edges.append({"from": fid, "to": iid, "type": "HAS_INGREDIENT"})
+                    sf = stored.get(c["item"])
                     edges.append({"from": iid, "to": e["id"], "type": "SUSPECT_FOR",
-                                  "score": c["trace_score"]})
+                                  "score": sf["score"] if sf else c["trace_score"],
+                                  "persisted": bool(sf)})
     for m in t["panels"]["medications"]["items"]:
         nodes.append({"id": "med:" + m["medication"], "label": m["medication"], "type": "Medication"})
         edges.append({"from": "p:" + e["person"], "to": "med:" + m["medication"], "type": "TOOK"})
@@ -478,25 +486,36 @@ def _resolve_item(d: Diary, item: str) -> tuple[str, list[str]]:
     return "unknown", [item]
 
 
+SAFE_HISTORY_QUERY = """
+MATCH (p:Person {id: $pid})-[a:ATE]->(m:Meal)-[:INCLUDES]->(f:FoodItem)
+WHERE NOT f.name IN coalesce(a.skip, [])
+OPTIONAL MATCH (f)-[:HAS_INGREDIENT]->(i:Ingredient)
+WITH p, m, f, collect(i.name) AS ings
+WHERE f.name = $item OR $item IN ings
+WITH p, m, collect(DISTINCT f.name) AS via
+OPTIONAL MATCH (p)-[:EXPERIENCED]->(e:SymptomEpisode)-[:OF_TYPE]->(s:Symptom)
+WHERE e.started_at > m.at AND e.started_at <= m.at + duration({hours: 72})
+  AND ($symptom IS NULL OR s.name = $symptom)
+RETURN m.id AS meal, m.at AS at, via,
+       collect(DISTINCT CASE WHEN e IS NULL THEN NULL
+                        ELSE {id: e.id, symptom: s.name, at: e.started_at} END) AS eps
+ORDER BY at
+"""
+
+
 def safe_history(store: Store, item: str, person: str | None = None, symptom: str | None = None) -> dict:
+    """Every meal containing the item and what (if anything) followed within 72 h: one traversal."""
     d = load(store)
     pid = d.resolve_person(person)
-    kind, ings = _resolve_item(d, item)
+    kind, _ = _resolve_item(d, item)
     rows = []
-    for x in d.exposures(pid):
-        if kind == "food":
-            if not any(item in v for v in x.items.values()):
-                continue
-            via = [item]
-        else:
-            if item not in x.items:
-                continue
-            via = x.items[item]
-        nxt = [e for e in d.person_episodes(pid, symptom) if x.at < e.at <= x.at + timedelta(hours=W.CAP_HOURS)]
-        pending = not nxt and x.at + timedelta(hours=W.CAP_HOURS) > d.end
-        rows.append({"meal_id": x.meal.id, "at": x.at, "label": _meal_label(x.meal), "via": via,
-                     "followed_by": [{"episode_id": e.id, "symptom": e.symptom, "lag_h": round(hours(x.at, e.at), 1)}
-                                     for e in nxt],
+    for r in store.run(SAFE_HISTORY_QUERY, {"pid": pid, "item": item, "symptom": symptom}):
+        m = d.meal(r["meal"])
+        nxt = sorted((x for x in r["eps"] if x), key=lambda x: x["at"])
+        pending = not nxt and r["at"] + timedelta(hours=W.CAP_HOURS) > d.end
+        rows.append({"meal_id": r["meal"], "at": r["at"], "label": _meal_label(m), "via": sorted(r["via"]),
+                     "followed_by": [{"episode_id": x["id"], "symptom": x["symptom"],
+                                      "lag_h": round(hours(r["at"], x["at"]), 1)} for x in nxt],
                      "status": "followed by an episode" if nxt else ("window still open" if pending
                                                                      else "no episode within 72 h")})
     quiet = sum(1 for r in rows if r["status"] == "no episode within 72 h")
@@ -528,6 +547,15 @@ def _person_item_status(d: Diary, pid: str, item: str, symptom: str) -> dict:
             "detail": f"#{r['rank']}, {r['confidence']} confidence"}
 
 
+EPISODES_AFTER_MEAL = """
+MATCH (p:Person)-[:ATE]->(m:Meal {id: $mid})
+OPTIONAL MATCH (p)-[:EXPERIENCED]->(e:SymptomEpisode)-[:OF_TYPE]->(s:Symptom)
+WHERE e.started_at > m.at AND e.started_at <= m.at + duration({hours: 72})
+RETURN p.id AS person,
+       collect(CASE WHEN e IS NULL THEN NULL ELSE {id: e.id, symptom: s.name, at: e.started_at} END) AS eps
+"""
+
+
 def household_compare(store: Store, meal_id: str | None = None, ingredient: str | None = None,
                       start: datetime | str | None = None, end: datetime | str | None = None) -> dict:
     d = load(store)
@@ -545,10 +573,12 @@ def household_compare(store: Store, meal_id: str | None = None, ingredient: str 
                     if is_suspect(r, 3):
                         focus.setdefault((it, s), r["rank"])
         focus_list = sorted(focus, key=lambda k: (focus[k], k))
+        after_by = {r["person"]: sorted((x for x in r["eps"] if x), key=lambda x: x["at"])
+                    for r in store.run(EPISODES_AFTER_MEAL, {"mid": meal_id})}
         people = []
         for pid in m.eaters:
             x = next(x for x in d.exposures(pid) if x.meal.id == meal_id)
-            after = [e for e in d.person_episodes(pid) if m.at < e.at <= m.at + timedelta(hours=W.CAP_HOURS)]
+            after = after_by.get(pid, [])
             scores = []
             for it, s in focus_list:
                 if it in x.items:
@@ -557,8 +587,8 @@ def household_compare(store: Store, meal_id: str | None = None, ingredient: str 
                     scores.append({"item": it, "symptom": s, "status": "did not eat it"})
             people.append({"person": pid, "name": d.name(pid), "role": d.persons[pid].get("role"),
                            "skipped": m.eaters[pid].get("skip") or [],
-                           "episodes_after": [{"episode_id": e.id, "symptom": e.symptom,
-                                               "lag_h": round(hours(m.at, e.at), 1)} for e in after],
+                           "episodes_after": [{"episode_id": e["id"], "symptom": e["symptom"],
+                                               "lag_h": round(hours(m.at, e["at"]), 1)} for e in after],
                            "scores": scores})
         return jsonable({"query": "household_compare", "mode": "meal",
                          "meal": {"id": m.id, "label": _meal_label(m), "at": m.at, "foods": [f for f, _ in m.foods]},
@@ -599,11 +629,11 @@ def interaction_check(store: Store, person: str | None = None, episode_id: str |
     if episode_id:
         e = d.episode(episode_id)
         pid = e.person
-        items = overlaps(d, pid, e.at - timedelta(hours=W.CAP_HOURS), e.at)
+        items = graph_overlaps(store, pid, e.at - timedelta(hours=W.CAP_HOURS), e.at)
         scope = f"72 h before episode {episode_id}"
     else:
         pid = d.resolve_person(person)
-        items = overlaps(d, pid)
+        items = graph_overlaps(store, pid)
         scope = "whole diary"
         if meal_id:
             items = [i for i in items if i["meal_id"] == meal_id]
@@ -749,3 +779,46 @@ def cross_symptom(store_or_diary, person: str | None = None) -> dict:
                      "note": "A pattern report, not a diagnosis. Fewer than 3 episodes on either side "
                              "means insufficient data.",
                      "disclaimer": DISCLAIMER})
+
+
+# ---------------------------------------------------------------- read-only Cypher console
+_WRITE_CLAUSE = re.compile(r"\b(CREATE|MERGE|SET|DELETE|DETACH|REMOVE|DROP|LOAD|CALL|FOREACH)\b", re.I)
+_STRING = re.compile(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|`[^`]*`")
+CYPHER_ROW_CAP = 200
+
+CYPHER_EXAMPLES = [
+    {"title": "Sam's shared suspects: rash + another symptom (CO_SUSPECT)",
+     "cypher": "MATCH (i:Ingredient)-[r:CO_SUSPECT]->(s:Symptom {name: 'rash'})\n"
+               "WHERE r.person = 'p-sam'\nRETURN i.name AS ingredient, r.rank AS rank, r.confidence AS confidence\n"
+               "ORDER BY rank"},
+    {"title": "Every meal that contained shrimp, and who ate it",
+     "cypher": "MATCH (p:Person)-[:ATE]->(m:Meal)-[:INCLUDES]->(f:FoodItem)-[:HAS_INGREDIENT]->"
+               "(:Ingredient {name: 'shrimp'})\nRETURN m.at AS at, m.id AS meal, f.name AS food, p.name AS person\n"
+               "ORDER BY at"},
+    {"title": "Backward trace: what came before one rash episode (72 h)",
+     "cypher": TRACE_QUERY.strip().replace("$episodeId", "'e-1124-2330-sam'")},
+    {"title": "Drug-food interaction pairs the rules know about",
+     "cypher": "MATCH (i:Ingredient)-[r:INTERACTS_WITH]->(m:Medication)\n"
+               "RETURN i.name AS ingredient, m.name AS medication, r.rule_id AS rule, r.severity AS severity, "
+               "r.count AS times"},
+    {"title": "Symptoms that travel together (CO_OCCURS)",
+     "cypher": "MATCH (a:Symptom)-[r:CO_OCCURS]->(b:Symptom)\n"
+               "RETURN a.name AS a, b.name AS b, r.person AS person, r.count AS count, r.status AS status"},
+    {"title": "What the graph holds",
+     "cypher": "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY n DESC"},
+]
+
+
+def run_cypher(store: Store, cypher: str, params: dict | None = None) -> dict:
+    """Run a read-only Cypher statement against the diary (write clauses are refused)."""
+    text = (cypher or "").strip().rstrip(";")
+    if not text:
+        raise ValueError("empty query")
+    bare = _STRING.sub("''", text)
+    bad = _WRITE_CLAUSE.search(bare)
+    if bad or ";" in bare:
+        raise PermissionError(f"read-only console: '{bad.group(1).upper() if bad else ';'}' is not allowed")
+    rows = store.run(text, params or {}, record=False)
+    return jsonable({"query": "run_cypher", "cypher": text, "columns": list(rows[0].keys()) if rows else [],
+                     "rows": rows[:CYPHER_ROW_CAP], "row_count": len(rows),
+                     "truncated": len(rows) > CYPHER_ROW_CAP})

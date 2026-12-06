@@ -58,6 +58,7 @@ def main(argv=None):
     p("merge_diary", "source_path")
     p("export_diary", "out_path")
     p("timeline", "--person")
+    p("cypher", "query", help="run a read-only Cypher query")
     sp = p("log_meal", "person", "--at", "--meal_type", "--note")
     sp.add_argument("foods", nargs="+")
     sp = p("log_episode", "person", "symptom", "--at", "--note")
@@ -90,14 +91,22 @@ def main(argv=None):
         mcp_main()
         return
 
-    try:
-        s = Service(db, read_only=a.read_only)
-    except Exception as e:
-        from .remote import RemoteService, is_locked
-        if not is_locked(e):
-            raise
-        print("(diary is open in the web UI - using its local API)", file=sys.stderr)
-        s = RemoteService()
+    from .remote import RemoteService, is_locked
+    s = None
+    for ro in ((True,) if a.read_only else (False, True)):
+        try:
+            s = Service(db, read_only=ro)
+            break
+        except Exception as e:  # locked by the web UI; a directory store still admits read-only readers
+            if not is_locked(e):
+                raise
+    if s is None:
+        try:
+            s = RemoteService()
+        except RuntimeError as e:
+            print(e, file=sys.stderr)
+            sys.exit(2)
+        print(f"(diary is open in the web UI - using its local API at {s.base})", file=sys.stderr)
     try:
         c = a.cmd
         if c == "status":
@@ -137,6 +146,8 @@ def main(argv=None):
             r = s.export_diary(a.out_path)
         elif c == "timeline":
             r = s.timeline(a.person)
+        elif c == "cypher":
+            r = s.run_cypher(a.query)
         elif c == "log_meal":
             r = s.log_meal([a.person], a.foods, a.at, a.meal_type, a.note or "")
         elif c == "log_episode":

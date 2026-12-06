@@ -9,7 +9,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from .store import Store
+from .store import Store, remove_store
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
@@ -160,8 +160,8 @@ def build(path: str | Path, fresh: bool = True) -> dict:
     from ..engine.computed import recompute_all
 
     path = Path(path)
-    if fresh and path.exists():
-        path.unlink()
+    if fresh:
+        remove_store(path)
     store = Store(path)
     try:
         import_seed(store)

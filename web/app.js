@@ -16,6 +16,16 @@ const nowLocal = () => { const d = new Date(); d.setSeconds(0, 0); return new Da
 const badge = (c) => { const k = (c || "none").split(" ")[0]; return `<span class="badge b-${esc(k)}">${esc(c || "none")}</span>`; };
 const sev = (n) => `<span class="sev" title="severity ${n}/5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
 const disclaimer = () => `<div class="disclaimer"><b>Not a diagnosis.</b> ${esc(DISCLAIMER)}</div>`;
+// Cypher provenance: every query answer carries the statements that produced it.
+const prov = (...results) => {
+  const qs_ = results.flatMap((r) => r?.cypher || []);
+  if (!qs_.length) return results.some((r) => Array.isArray(r?.cypher))
+    ? `<p class="small muted">Scored in Python from the diary snapshot; no per-answer traversal. <a href="#/cypher">Query the graph directly →</a></p>` : "";
+  return `<details class="cypher"><summary>Cypher behind this answer (${qs_.length} quer${qs_.length > 1 ? "ies" : "y"})</summary>
+    ${qs_.map((q) => `<pre>${esc(q.cypher)}</pre><div class="small muted">params ${esc(JSON.stringify(q.params))} · ${q.rows} row(s) ·
+      <a href="#/cypher" onclick='sessionStorage.setItem("cypher", ${esc(JSON.stringify(q.cypher))}); sessionStorage.setItem("cypherParams", ${esc(JSON.stringify(JSON.stringify(q.params)))})'>open in console</a></div>`).join("")}
+    <div class="small muted">Scores are then computed over these rows (windows, quiet exposures, lift, confounder discount) — see README › Scoring.</div></details>`;
+};
 const personName = (id) => (state.status?.persons.find((p) => p.id === id)?.name) || id;
 const curPerson = () => state.person || state.status?.persons.find((p) => p.role === "primary")?.id;
 
@@ -52,6 +62,7 @@ $("#sick").addEventListener("click", () => { location.hash = "#/log/sick"; });
 const routes = {
   timeline: pTimeline, log: pLog, trace: pTrace, meal: pMeal, ranking: pRanking, household: pHousehold,
   check: pCheck, planner: pPlanner, digest: pDigest, share: pShare, graph: pGraph, history: pHistory,
+  cypher: pCypher,
 };
 async function route() {
   const [, name = "timeline", ...rest] = (location.hash || "#/timeline").split("/");
@@ -136,7 +147,7 @@ async function pTrace(id) {
       <div class="panel"><h3>Possible interactions</h3><div class="note">${esc(t.panels.interactions.note)}</div>
         <ul>${t.panels.interactions.items.map((x) => `<li><b>${esc(x.ingredient)} + ${esc(x.medication)}</b> ${badge(x.severity)}<br><span class="small">${esc(x.note)}</span></li>`).join("") || "<li class='muted'>none live</li>"}</ul></div>
     </div>
-    ${disclaimer()}`;
+    ${prov(t)}${disclaimer()}`;
 }
 
 // ------------------------------------------------------------------ meal verdict (5.2)
@@ -167,7 +178,7 @@ async function pMeal(id) {
       <td>${it.on_suspect_list ? `<span class="chip warn">on suspect list</span>` : it.first_time_face ? `<span class="chip">first-time face</span>` : `<span class="muted small">known</span>`}</td>
       ${Object.values(it.per_symptom).map((h) => `<td class="small">${h.rank ? `#${h.rank} ` : ""}${h.co_occurrences} co-occ / ${h.quiet ?? 0} quiet ${badge(h.confidence)}</td>`).join("")}</tr>`).join("")}
     </table>
-    ${disclaimer()}`;
+    ${prov(c)}${disclaimer()}`;
 }
 
 // ------------------------------------------------------------------ ranking (5.3) + cross-symptom (5.9)
@@ -201,7 +212,7 @@ async function pRanking() {
         ${x.co_occurring_pairs.map((p) => `<tr><td>${esc(p.symptoms.join(" + "))}</td><td class="num">${p.count}</td><td class="num">${p.expected}</td><td class="small">${esc(p.status)}</td></tr>`).join("")}</table>
       </div>
     </div>
-    ${disclaimer()}`;
+    ${prov(r, x)}${disclaimer()}`;
 }
 
 // ------------------------------------------------------------------ safe history (5.5)
@@ -213,7 +224,7 @@ async function pHistory(item) {
     <table><tr><th>when</th><th>meal</th><th>via</th><th>what followed (72 h)</th></tr>
     ${h.rows.map((r) => `<tr><td>${fmtDT(r.at)}</td><td><a href="#/meal/${r.meal_id}">${esc(r.label)}</a></td><td class="small">${esc(r.via.join(", "))}</td>
       <td>${r.followed_by.length ? r.followed_by.map((f) => `<a href="#/trace/${f.episode_id}">${esc(f.symptom)} +${f.lag_h} h</a>`).join(", ") : `<span class="muted">${esc(r.status)}</span>`}</td></tr>`).join("")}
-    </table>${disclaimer()}`;
+    </table>${prov(h)}${disclaimer()}`;
 }
 
 // ------------------------------------------------------------------ household (5.6)
@@ -240,7 +251,7 @@ async function pHousehold(mealId) {
         <div class="small">${p.exposures.length} exposure(s) to ${esc(h.ingredient)}</div>
         <ul class="small">${p.exposures.map((x) => `<li>${fmtDT(x.at)} ${esc(x.label)} → ${x.episodes_after.map((e) => esc(e.symptom) + " +" + e.lag_h + "h").join(", ") || "<span class='muted'>nothing</span>"}</li>`).join("")}</ul>
         <table>${p.scores.map((s) => `<tr><td>${esc(s.symptom)}</td><td>${esc(s.status)} <span class="small muted">${esc(s.detail || "")}</span></td></tr>`).join("")}</table></div>`).join("")}</div>`}
-    <p class="small muted">${esc(h.note)}</p>${disclaimer()}`;
+    <p class="small muted">${esc(h.note)}</p>${prov(h)}${disclaimer()}`;
   $("#hh-go").onclick = () => {
     const i = $("#hh-ing").value.trim();
     location.hash = i ? `#/household/?ingredient=${encodeURIComponent(i)}` : `#/household/${$("#hh-meal").value}`;
@@ -517,7 +528,38 @@ async function pGraph(id) {
   view.innerHTML = `<h1>Trace subgraph</h1><p class="muted">Read-only view of one trace's candidate subgraph: ${esc(g.episode.person_name)}'s ${esc(g.episode.symptom)} on ${fmtDT(g.episode.started_at)}. Red edges are computed SUSPECT_FOR edges. Never the full graph.</p>
     <div class="row small muted">${["Person / Medication", "Meal", "FoodItem", "Ingredient", "Episode"].map((l) => `<span style="width:${colW - 12}px">${l}</span>`).join("")}</div>
     <div class="card" style="overflow-x:auto"><svg class="graph" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${edges}${nodes}</svg></div>
-    <p><a href="#/trace/${g.episode.id}">← back to the trace</a></p>`;
+    <p><a href="#/trace/${g.episode.id}">← back to the trace</a></p>${prov(g)}`;
+}
+
+// ------------------------------------------------------------------ read-only Cypher console
+async function pCypher() {
+  const ex = await api("/api/cypher/examples");
+  const pre = sessionStorage.getItem("cypher") || ex.examples[0].cypher;
+  const preParams = sessionStorage.getItem("cypherParams") || "{}";
+  sessionStorage.removeItem("cypher"); sessionStorage.removeItem("cypherParams");
+  view.innerHTML = `
+    <h1>Ask the graph</h1>
+    <p class="muted">Read-only Cypher against this diary's Relate graph (write clauses are refused; first ${ex.row_cap} rows shown).
+      Every answer elsewhere in the app has a "Cypher behind this answer" panel that opens here.</p>
+    <div class="row">${ex.examples.map((e, i) => `<button class="btn small" data-ex="${i}">${esc(e.title)}</button>`).join("")}</div>
+    <label>Cypher</label><textarea id="cy-q" rows="8" spellcheck="false" class="mono">${esc(pre)}</textarea>
+    <label>Parameters (JSON)</label><input id="cy-p" class="mono" value="${esc(preParams)}">
+    <div class="row" style="margin-top:.5rem"><button class="btn primary" id="cy-go">Run</button><span class="small muted">Ctrl+Enter</span></div>
+    <div id="cy-out"></div>`;
+  view.querySelectorAll("[data-ex]").forEach((b) => b.onclick = () => { $("#cy-q").value = ex.examples[+b.dataset.ex].cypher; $("#cy-p").value = "{}"; go(); });
+  const cell = (v) => esc(typeof v === "object" && v !== null ? JSON.stringify(v) : v);
+  const go = async () => {
+    const out = $("#cy-out");
+    try {
+      const r = await api("/api/cypher", { json: { cypher: $("#cy-q").value, params: JSON.parse($("#cy-p").value || "{}") } });
+      out.innerHTML = `<p class="small muted">${r.row_count} row(s)${r.truncated ? `, first ${r.rows.length} shown` : ""}</p>` + (r.rows.length
+        ? `<div style="overflow-x:auto"><table><tr>${r.columns.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>${r.rows.map((row) => `<tr>${r.columns.map((c) => `<td class="small">${cell(row[c])}</td>`).join("")}</tr>`).join("")}</table></div>`
+        : `<p class="muted">No rows.</p>`);
+    } catch (e) { out.innerHTML = `<div class="warnbox">${esc(e.message)}</div>`; }
+  };
+  $("#cy-go").onclick = go;
+  $("#cy-q").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) go(); });
+  go();
 }
 
 // ------------------------------------------------------------------ start

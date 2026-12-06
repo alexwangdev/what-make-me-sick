@@ -7,7 +7,11 @@ cache its diary snapshot.
 from __future__ import annotations
 
 import atexit
+import textwrap
+from contextlib import contextmanager
+from datetime import date, datetime
 import queue
+import shutil
 import threading
 import uuid
 import weakref
@@ -28,6 +32,24 @@ def _close_all():
             pass
 
 
+def remove_store(path: str | Path) -> None:
+    """Delete a diary in either layout: a single .rl file or a directory store."""
+    p = Path(path)
+    if p.is_dir():
+        shutil.rmtree(p)
+    elif p.exists():
+        p.unlink()
+
+
+def copy_store(src: str | Path, dst: str | Path) -> None:
+    src, dst = Path(src), Path(dst)
+    remove_store(dst)
+    if src.is_dir():
+        shutil.copytree(src, dst)
+    else:
+        shutil.copyfile(src, dst)
+
+
 class Store:
     def __init__(self, path: str | Path = ":memory:", read_only: bool = False):
         self.path = str(path)
@@ -35,6 +57,7 @@ class Store:
         self.version = 0
         self.token = uuid.uuid4().hex
         self._conn = None
+        self._local = threading.local()  # per-request Cypher log (see recording())
         self._q: queue.Queue = queue.Queue()
         self._thread = threading.Thread(target=self._loop, name="relate-worker", daemon=True)
         self._thread.start()
@@ -73,9 +96,46 @@ class Store:
         cur = self._conn.execute(query, params or {})
         return [r.data() for r in cur.fetchall()]
 
-    def run(self, query: str, params: dict | None = None) -> list[dict]:
-        """Run a read statement and return plain-dict rows."""
-        return self._call(self._exec, query, params)
+    def run(self, query: str, params: dict | None = None, record: bool = True) -> list[dict]:
+        """Run a read statement and return plain-dict rows.
+
+        Inside `recording()`, the statement, its parameters and the row count are logged so
+        every answer can show the Cypher that produced it.
+        """
+        rows = self._call(self._exec, query, params)
+        rec = getattr(self._local, "rec", None)
+        if record and rec is not None:
+            rec.append({"cypher": textwrap.dedent(query).strip(),
+                              "params": {k: (v.isoformat() if isinstance(v, (datetime, date)) else v)
+                                         for k, v in (params or {}).items()},
+                              "rows": len(rows)})
+        return rows
+
+    @contextmanager
+    def recording(self):
+        prev = getattr(self._local, "rec", None)
+        self._local.rec = []
+        try:
+            yield self._local.rec
+        finally:
+            self._local.rec = prev
+
+    @property
+    def is_directory(self) -> bool:
+        return Path(self.path).is_dir()
+
+    def refresh(self):
+        """A read-only connection reads the snapshot that existed when it opened. In directory layout
+        another process may be writing, so reopen (~50 ms) to see its commits."""
+        if not self.read_only:
+            return
+
+        def go():
+            if self._conn is not None:
+                self._conn.close()
+            self._open()
+
+        self._call(go)
 
     def _check_writable(self):
         if self.read_only:
@@ -108,9 +168,9 @@ class Store:
 
     def counts(self) -> dict:
         nodes = {r["label"]: r["n"] for r in self.run(
-            "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n")}
+            "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n", record=False)}
         edges = {r["t"]: r["n"] for r in self.run(
-            "MATCH ()-[r]->() RETURN type(r) AS t, count(*) AS n")}
+            "MATCH ()-[r]->() RETURN type(r) AS t, count(*) AS n", record=False)}
         return {"nodes": dict(sorted(nodes.items())), "edges": dict(sorted(edges.items()))}
 
     def close(self):

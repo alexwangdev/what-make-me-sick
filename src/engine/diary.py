@@ -155,48 +155,56 @@ _CACHE: dict = {}
 
 def load(store: Store) -> Diary:
     key = (store.token, store.version)
+    if store.read_only:
+        # another process may be writing (directory-layout stores admit read-only readers beside a
+        # writer), so our own write counter is not enough: fingerprint the graph instead.
+        fp = store.run("MATCH (n) WITH count(n) AS n MATCH ()-[r]->() RETURN n, count(r) AS r", record=False)
+        key += (fp[0]["n"], fp[0]["r"]) if fp else ()
     if key in _CACHE:
         return _CACHE[key]
-    persons = {r["id"]: r for r in store.run(
+
+    def _run(q, p=None):  # snapshot loads are not part of an answer's Cypher provenance
+        return store.run(q, p, record=False)
+    persons = {r["id"]: r for r in _run(
         "MATCH (p:Person) RETURN p.id AS id, p.name AS name, p.role AS role, "
         "p.track_menstrual AS track_menstrual ORDER BY p.id")}
     foods = {}
-    for r in store.run("MATCH (f:FoodItem) OPTIONAL MATCH (f)-[:HAS_INGREDIENT]->(i:Ingredient) "
+    for r in _run("MATCH (f:FoodItem) OPTIONAL MATCH (f)-[:HAS_INGREDIENT]->(i:Ingredient) "
                        "RETURN f.name AS f, collect(i.name) AS ings"):
         foods[r["f"]] = sorted(x for x in r["ings"] if x)
     meals = {}
-    for r in store.run("MATCH (m:Meal) RETURN m.id AS id, m.at AS at, m.meal_type AS t, m.note AS note, "
+    for r in _run("MATCH (m:Meal) RETURN m.id AS id, m.at AS at, m.meal_type AS t, m.note AS note, "
                        "m.plan_id AS plan_id, m.plan_stage AS plan_stage"):
         meals[r["id"]] = Meal(r["id"], r["at"], r["t"], r["note"] or "", {}, [], r["plan_id"], r["plan_stage"])
-    for r in store.run("MATCH (p:Person)-[a:ATE]->(m:Meal) RETURN p.id AS p, m.id AS m, "
+    for r in _run("MATCH (p:Person)-[a:ATE]->(m:Meal) RETURN p.id AS p, m.id AS m, "
                        "a.portion AS portion, a.skip AS skip"):
         if r["m"] in meals:
             meals[r["m"]].eaters[r["p"]] = {"portion": r["portion"], "skip": r["skip"] or []}
-    for r in store.run("MATCH (m:Meal)-[i:INCLUDES]->(f:FoodItem) RETURN m.id AS m, f.name AS f, "
+    for r in _run("MATCH (m:Meal)-[i:INCLUDES]->(f:FoodItem) RETURN m.id AS m, f.name AS f, "
                        "i.amount AS amount ORDER BY f"):
         if r["m"] in meals:
             meals[r["m"]].foods.append((r["f"], r["amount"]))
     episodes = [Episode(r["id"], r["p"], r["s"], r["at"], r["sev"], r["dur"], r["note"] or "")
-                for r in store.run(
+                for r in _run(
                     "MATCH (p:Person)-[:EXPERIENCED]->(e:SymptomEpisode)-[:OF_TYPE]->(s:Symptom) "
                     "RETURN e.id AS id, p.id AS p, s.name AS s, e.started_at AS at, e.severity AS sev, "
                     "e.duration_min AS dur, e.note AS note")]
-    doses = [Dose(r["p"], r["m"], r["cat"], r["ai"], r["at"], r["dose"]) for r in store.run(
+    doses = [Dose(r["p"], r["m"], r["cat"], r["ai"], r["at"], r["dose"]) for r in _run(
         "MATCH (p:Person)-[t:TOOK]->(m:Medication) RETURN p.id AS p, m.name AS m, m.category AS cat, "
         "m.active_ingredient AS ai, t.at AS at, t.dose AS dose")]
     confs = []
-    for r in store.run("MATCH (p:Person)-[:LOGGED]->(c:Confounder) RETURN p.id AS p, properties(c) AS c"):
+    for r in _run("MATCH (p:Person)-[:LOGGED]->(c:Confounder) RETURN p.id AS p, properties(c) AS c"):
         c = dict(r["c"])
         c["person"] = r["p"]
         confs.append(c)
-    rules = [r["x"] for r in store.run("MATCH (x:InteractionRule) RETURN properties(x) AS x ORDER BY x.id")]
+    rules = [r["x"] for r in _run("MATCH (x:InteractionRule) RETURN properties(x) AS x ORDER BY x.id")]
     plans = []
-    for r in store.run("MATCH (x:EliminationPlan) RETURN properties(x) AS x ORDER BY x.started_at"):
+    for r in _run("MATCH (x:EliminationPlan) RETURN properties(x) AS x ORDER BY x.started_at"):
         p = dict(r["x"])
         p["stages"] = json.loads(p.get("stages") or "[]")
         p["breaks"] = json.loads(p.get("breaks") or "[]")
         plans.append(p)
-    symptoms = sorted(r["n"] for r in store.run("MATCH (s:Symptom) RETURN s.name AS n"))
+    symptoms = sorted(r["n"] for r in _run("MATCH (s:Symptom) RETURN s.name AS n"))
     d = Diary(persons, list(meals.values()), episodes, doses, confs, rules, plans, foods, symptoms)
     if len(_CACHE) > 16:
         _CACHE.clear()

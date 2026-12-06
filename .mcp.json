@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "what-made-me-sick": {
+      "command": "python",
+      "args": ["-m", "src.mcp.server", "--db", "mysick.rl"],
+      "env": { "MYSICK_URL": "http://127.0.0.1:8000" }
+    }
+  }
+}

@@ -4,15 +4,15 @@ Tool names here are the names used everywhere (spec section 8).
 """
 from __future__ import annotations
 
+import functools
 import os
-import shutil
 import threading
 from pathlib import Path
 
 from .engine import computed, diary_log, queries
 from .engine.diary import load
 from .graph.importer import build
-from .graph.store import Store
+from .graph.store import Store, copy_store
 from .planner import digest as _digest
 from .planner import export as _export
 from .planner import planner as _planner
@@ -20,6 +20,19 @@ from .planner import share as _share
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DB = Path(os.environ.get("MYSICK_DB", ROOT / "mysick.rl"))
+
+
+def _with_cypher(fn):
+    """Attach the Cypher statements that produced an answer (provenance for every query tool)."""
+    @functools.wraps(fn)
+    def inner(self, *a, **kw):
+        self._fresh()
+        with self.store.recording() as rec:
+            out = fn(self, *a, **kw)
+        if isinstance(out, dict):
+            out["cypher"] = list(rec)
+        return out
+    return inner
 
 
 class Service:
@@ -31,8 +44,14 @@ class Service:
         self.viewing_import: str | None = None
         self._lock = threading.RLock()
 
+    def _fresh(self):
+        """Read-only view of a directory-layout diary another process writes to: see its latest commits."""
+        if self.store.read_only and self.store.is_directory:
+            self.store.refresh()
+
     # ------------------------------------------------------------ status
     def status(self) -> dict:
+        self._fresh()
         d = load(self.store)
         return {"path": self.store.path, "read_only": self.store.read_only,
                 "viewing_import": self.viewing_import,
@@ -42,37 +61,53 @@ class Service:
                 "counts": self.store.counts()}
 
     # ------------------------------------------------------------ the nine queries
+    @_with_cypher
     def explain_episode(self, episode_id: str):
         return queries.explain_episode(self.store, episode_id)
 
+    @_with_cypher
     def trace_graph(self, episode_id: str):
         return queries.trace_subgraph(self.store, episode_id)
 
+    @_with_cypher
     def check_meal(self, meal_id: str, symptom: str | None = None, person: str | None = None):
         return queries.check_meal(self.store, meal_id, symptom, person)
 
+    @_with_cypher
     def top_suspects(self, person: str | None = None, symptom: str | None = None):
         return queries.top_suspects(self.store, person, symptom)
 
+    @_with_cypher
     def elimination_check(self, ingredient: str, since: str, person: str | None = None, symptom: str | None = None):
         return queries.elimination_check(self.store, ingredient, since, person, symptom)
 
+    @_with_cypher
     def safe_history(self, item: str, person: str | None = None, symptom: str | None = None):
         return queries.safe_history(self.store, item, person, symptom)
 
+    @_with_cypher
     def household_compare(self, meal_id: str | None = None, ingredient: str | None = None,
                           start: str | None = None, end: str | None = None):
         return queries.household_compare(self.store, meal_id, ingredient, start, end)
 
+    @_with_cypher
     def interaction_check(self, person: str | None = None, episode_id: str | None = None,
                           medication: str | None = None, meal_id: str | None = None, ingredient: str | None = None):
         return queries.interaction_check(self.store, person, episode_id, meal_id, medication, ingredient)
 
+    @_with_cypher
     def forward_check(self, item: str, person: str | None = None):
         return queries.forward_check(self.store, item, person)
 
+    @_with_cypher
     def cross_symptom(self, person: str | None = None):
         return queries.cross_symptom(self.store, person)
+
+    def run_cypher(self, cypher: str, params: dict | None = None):
+        return queries.run_cypher(self.store, cypher, params)
+
+    def cypher_examples(self):
+        return {"examples": queries.CYPHER_EXAMPLES, "row_cap": queries.CYPHER_ROW_CAP}
 
     # ------------------------------------------------------------ planner / digest / export / merge
     def plan_status(self, person: str | None = None, plan_id: str | None = None):
@@ -138,6 +173,7 @@ class Service:
 
     # ------------------------------------------------------------ timeline
     def timeline(self, person: str | None = None) -> dict:
+        self._fresh()
         d = load(self.store)
         pid = d.resolve_person(person) if person else None
         days: dict[str, list] = {}
@@ -193,9 +229,8 @@ class Service:
             src = self.viewing_import
             self.store.close()
             if self.home_path.exists():
-                shutil.copyfile(self.home_path, str(self.home_path) + ".bak")
-                self.home_path.unlink()
-            shutil.copyfile(src, self.home_path)
+                copy_store(self.home_path, str(self.home_path) + ".bak")
+            copy_store(src, self.home_path)
             self.store = Store(self.home_path)
             self.viewing_import = None
             computed.recompute_all(self.store)
